@@ -75,6 +75,8 @@ public final class SettingsUI {
     private static Object predictiveBackCallback;
     private static Activity predictiveBackActivity;
     private static boolean predictiveBackAnimated;
+    private static boolean predictiveBackGestureActive;
+    private static boolean predictiveBackResyncPending;
     private static Activity sHostActivity;
     private static final long FULLSCREEN_CORRECTION_WINDOW_MS = 3000;
 
@@ -2465,12 +2467,15 @@ public final class SettingsUI {
 
     static void resyncPredictiveBackCallback() {
         if (sHostActivity == null || !isPageActive()) return;
+        if (predictiveBackResyncPending) return;
+        predictiveBackResyncPending = true;
         final Activity act = sHostActivity;
         new Handler(Looper.getMainLooper())
                 .post(
                         new Runnable() {
                             @Override
                             public void run() {
+                                predictiveBackResyncPending = false;
                                 syncPredictiveBackCallback(act, true);
                             }
                         });
@@ -2482,6 +2487,7 @@ public final class SettingsUI {
 
     private static void syncPredictiveBackCallback(Activity act, boolean force) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        if (predictiveBackGestureActive) return;
         try {
             if (act != null) sHostActivity = act;
             if (pageStack.isEmpty() || act == null) {
@@ -2548,6 +2554,7 @@ public final class SettingsUI {
                                             throws Throwable {
                                         String name = method.getName();
                                         if ("onBackStarted".equals(name)) {
+                                            predictiveBackGestureActive = true;
                                             topPage = topPredictivePage();
                                             backConsumed = false;
                                             if (topPage != null && consumeBackByPage(topPage)) {
@@ -2565,7 +2572,9 @@ public final class SettingsUI {
                                             if (topPage != null) topPage.predictiveCancel();
                                             topPage = null;
                                             backConsumed = false;
+                                            predictiveBackGestureActive = false;
                                         } else if ("onBackInvoked".equals(name)) {
+                                            predictiveBackGestureActive = false;
                                             if (backConsumed) {
                                                 backConsumed = false;
                                                 topPage = null;

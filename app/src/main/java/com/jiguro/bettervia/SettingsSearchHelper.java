@@ -27,6 +27,7 @@ public final class SettingsSearchHelper {
         "restore_old_search_box_switch"
     };
     private static final String[] KEYS_APPEARANCE = {
+        "modern_plan_title",
         "eye_protection_switch",
         "eye_protection_config",
         "monet_title",
@@ -85,6 +86,7 @@ public final class SettingsSearchHelper {
         "about_thanks_title",
         "about_withdraw"
     };
+    private static final String[] KEYS_MODERN = {"glass_enable", "glass_notes_title"};
 
     private static final String[] PAGE_TITLE_KEYS = {
         "category_basic",
@@ -94,7 +96,8 @@ public final class SettingsSearchHelper {
         "category_repository",
         "category_other",
         "category_module",
-        "about_title"
+        "about_title",
+        "modern_plan_title"
     };
     private static final String[][] PAGE_KEYS = {
         KEYS_BASIC,
@@ -104,7 +107,8 @@ public final class SettingsSearchHelper {
         KEYS_REPOSITORY,
         KEYS_OTHER,
         KEYS_MODULE,
-        KEYS_ABOUT
+        KEYS_ABOUT,
+        KEYS_MODERN
     };
 
     private static final Map<Object, Target> sEntryTargets =
@@ -284,7 +288,7 @@ public final class SettingsSearchHelper {
                             id++);
             if (entry != null) {
                 out.add(entry);
-                sEntryTargets.put(entry, new Target(9, null));
+                sEntryTargets.put(entry, new Target(10, null));
             }
         }
     }

@@ -97,13 +97,13 @@ public class ViaVersionDetector {
     private static final List<Integer> SUPPORTED_VERSION_CODES_LIST =
             new ArrayList<Integer>(
                     Arrays.asList(
-                            20261113, 20260823, 20260706, 20260410, 20260211, 20251223, 20251024,
-                            20250907, 20250713));
+                            20261125, 20261113, 20260823, 20260706, 20260410, 20260211, 20251223,
+                            20251024, 20250907, 20250713));
     private static final List<String> SUPPORTED_VERSION_NAMES_LIST =
             new ArrayList<String>(
                     Arrays.asList(
-                            "7.4.1", "7.3.3", "7.2.1", "7.1.0", "7.0.0", "6.9.0", "6.8.0", "6.7.1",
-                            "6.6.0"));
+                            "7.5.0", "7.4.1", "7.3.3", "7.2.1", "7.1.0", "7.0.0", "6.9.0", "6.8.0",
+                            "6.7.1", "6.6.0"));
 
     public static int[] getSupportedVersionCodes() {
         int[] result = new int[SUPPORTED_VERSION_CODES_LIST.size()];
@@ -147,12 +147,12 @@ public class ViaVersionDetector {
         SUPPORTED_VERSION_NAMES_LIST.clear();
         SUPPORTED_VERSION_CODES_LIST.addAll(
                 Arrays.asList(
-                        20261113, 20260823, 20260706, 20260410, 20260211, 20251223, 20251024,
-                        20250907, 20250713));
+                        20261125, 20261113, 20260823, 20260706, 20260410, 20260211, 20251223,
+                        20251024, 20250907, 20250713));
         SUPPORTED_VERSION_NAMES_LIST.addAll(
                 Arrays.asList(
-                        "7.4.1", "7.3.3", "7.2.1", "7.1.0", "7.0.0", "6.9.0", "6.8.0", "6.7.1",
-                        "6.6.0"));
+                        "7.5.0", "7.4.1", "7.3.3", "7.2.1", "7.1.0", "7.0.0", "6.9.0", "6.8.0",
+                        "6.7.1", "6.6.0"));
         Log.i(TAG, "已重置版本支持列表到默认状态");
     }
 

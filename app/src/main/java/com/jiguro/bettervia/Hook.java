@@ -25,6 +25,10 @@ import android.widget.*;
 import de.robv.android.xposed.*;
 import de.robv.android.xposed.callbacks.*;
 
+import glass.GlassMetrics;
+import glass.GlassPrefs;
+import glass.GlassUI;
+
 import org.json.*;
 
 import java.io.*;
@@ -37,9 +41,9 @@ import java.util.zip.*;
 
 public class Hook implements IXposedHookLoadPackage {
 
-    static final String MODULE_VERSION_NAME = "2.3.0";
-    static final int MODULE_VERSION_CODE = 20261114;
-    static final String MODULE_BUILD_TIME = "2026/11/14 17:13";
+    static final String MODULE_VERSION_NAME = "2.4.0";
+    static final int MODULE_VERSION_CODE = 20261129;
+    static final String MODULE_BUILD_TIME = "2026/11/29 22:20";
     private static final String SUPPORTED_VIA_VERSION = "7.4.1";
 
     private static Activity Context = null;
@@ -668,9 +672,23 @@ public class Hook implements IXposedHookLoadPackage {
 
                         installFeatureHooks(ctx, cl, setupComplete);
 
-                        PrivacyLockManager.install(ctx, cl);
+                        safeRun(
+                                "隐私锁",
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        PrivacyLockManager.install(ctx, cl);
+                                    }
+                                });
 
-                        installSettingsEntry(ctx, cl, setupComplete);
+                        safeRun(
+                                "设置入口",
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        installSettingsEntry(ctx, cl, setupComplete);
+                                    }
+                                });
 
                         installActivityLifecycleHooks();
 
@@ -688,12 +706,27 @@ public class Hook implements IXposedHookLoadPackage {
                 });
     }
 
+    static void safeRun(String tag, Runnable action) {
+        try {
+            action.run();
+        } catch (Throwable t) {
+            bvLog("[BetterVia] " + tag + " 初始化跳过: " + t);
+        }
+    }
+
     private void installFeatureHooks(
             final Context ctx, final ClassLoader cl, boolean setupComplete) {
         if (setupComplete) {
             EyeProtectionManager.init(ctx);
             WhitelistHelper.init(ctx, cl);
-            ComponentBlockHelper.init(ctx, cl);
+            safeRun(
+                    "组件屏蔽",
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            ComponentBlockHelper.init(ctx, cl);
+                        }
+                    });
             screenshotProtectionEnabled = getPrefBoolean(ctx, KEY_SCREENSHOT_PROTECTION, false);
             setScreenshotProtection(ctx, cl, screenshotProtectionEnabled);
             randomUaEnabled = getPrefBoolean(ctx, KEY_RANDOM_UA, false);
@@ -721,12 +754,33 @@ public class Hook implements IXposedHookLoadPackage {
             homepageBgPath = getPrefString(ctx, KEY_HOMEPAGE_BG, "");
             homepageMaskAlpha = getPrefInt(ctx, KEY_HOMEPAGE_MASK_A, 120);
             homepageMaskColor = getPrefInt(ctx, KEY_HOMEPAGE_MASK_C, 0x80000000);
-            hookHomepageInjection(ctx, cl, homepageBgPath, homepageMaskColor);
-            hookSearchBoxRestore(ctx, cl);
+            safeRun(
+                    "主页背景注入",
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            hookHomepageInjection(ctx, cl, homepageBgPath, homepageMaskColor);
+                        }
+                    });
+            safeRun(
+                    "搜索框行为恢复",
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            hookSearchBoxRestore(ctx, cl);
+                        }
+                    });
 
             boolean blockGoogleServices = getPrefBoolean(ctx, KEY_BLOCK_GOOGLE_SERVICES, false);
             setGoogleServicesInterceptHook(ctx, cl, blockGoogleServices);
-            SettingsSearchHelper.init(ctx, cl, this);
+            safeRun(
+                    "设置搜索注入",
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            SettingsSearchHelper.init(ctx, cl, Hook.this);
+                        }
+                    });
             SettingsSearchHelper.setEnabled(
                     getPrefBoolean(ctx, KEY_SETTINGS_SEARCH, isViaVersionAtLeast(20261113)));
             downloadDialogShareEnabled = getPrefBoolean(ctx, KEY_DOWNLOAD_DIALOG_SHARE, false);
@@ -737,16 +791,59 @@ public class Hook implements IXposedHookLoadPackage {
             if (showUrlSchemeEnabled) {
                 setUrlSchemeHook(ctx, cl, true);
             }
-            OnlinePreviewHandler.init(ctx, cl);
-            UrlCorrectionHelper.init(ctx, cl, Hook.this);
+            safeRun(
+                    "在线预览",
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            OnlinePreviewHandler.init(ctx, cl);
+                        }
+                    });
+            safeRun(
+                    "网址纠错",
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            UrlCorrectionHelper.init(ctx, cl, Hook.this);
+                        }
+                    });
+            safeRun(
+                    "悬浮玻璃",
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            GlassUI.install(ctx);
+                        }
+                    });
             new Handler(Looper.getMainLooper())
                     .postDelayed(
                             new Runnable() {
                                 @Override
                                 public void run() {
-                                    LongPressMenuHelper.init(ctx, cl);
-                                    ListSearchEnhance.init(ctx, cl);
-                                    AutoRefreshHelper.init(ctx, cl);
+                                    safeRun(
+                                            "长按菜单",
+                                            new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    LongPressMenuHelper.init(ctx, cl);
+                                                }
+                                            });
+                                    safeRun(
+                                            "列表搜索",
+                                            new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    ListSearchEnhance.init(ctx, cl);
+                                                }
+                                            });
+                                    safeRun(
+                                            "定时刷新",
+                                            new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    AutoRefreshHelper.init(ctx, cl);
+                                                }
+                                            });
                                     bvLog("[BetterVia] 页面级功能已就绪");
                                 }
                             },
@@ -782,6 +879,9 @@ public class Hook implements IXposedHookLoadPackage {
             String privacyLockOverlayMethod =
                     ViaClassMapping.getMethodName(
                             ViaClassMapping.ClassMethodKey.PRIVACY_LOCK_OVERLAY, ctx);
+            String privacyLockOverlayParam =
+                    ViaClassMapping.getParameterClassName(
+                            ViaClassMapping.ClassMethodKey.PRIVACY_LOCK_OVERLAY, ctx);
 
             try {
                 XposedHelpers.findAndHookMethod(
@@ -816,17 +916,25 @@ public class Hook implements IXposedHookLoadPackage {
                                 bvLog("[BetterVia] 已在Via设置列表中添加模块按钮");
                             }
                         });
+                Class<?> overlayParamType = View.class;
+                if (privacyLockOverlayParam != null && !privacyLockOverlayParam.isEmpty()) {
+                    overlayParamType = XposedHelpers.findClass(privacyLockOverlayParam, cl);
+                }
                 XposedHelpers.findAndHookMethod(
                         privacyLockOverlayClass,
                         cl,
                         privacyLockOverlayMethod,
-                        View.class,
+                        overlayParamType,
                         new XC_MethodHook() {
                             @Override
                             protected void afterHookedMethod(MethodHookParam param)
                                     throws Throwable {
                                 Object clicked =
-                                        XposedHelpers.getObjectField(param.thisObject, "d");
+                                        (privacyLockOverlayParam != null
+                                                        && !privacyLockOverlayParam.isEmpty())
+                                                ? param.args[0]
+                                                : XposedHelpers.getObjectField(
+                                                        param.thisObject, "d");
                                 if (clicked == null) return;
                                 if (isModuleButton(clicked)) {
                                     bvLog("[BetterVia] 模块按钮被点击");
@@ -841,6 +949,10 @@ public class Hook implements IXposedHookLoadPackage {
                                                 bg.jumpToCurrentState();
                                             }
                                         }
+                                    }
+                                    if (privacyLockOverlayParam != null
+                                            && !privacyLockOverlayParam.isEmpty()) {
+                                        param.setResult(null);
                                     }
                                     showSettingsPage(ctx);
                                 }
@@ -1046,7 +1158,7 @@ public class Hook implements IXposedHookLoadPackage {
     }
 
     void openSettingsPageForSearch(final Context ctx, int pageId, String titleKey) {
-        if (titleKey != null && pageId >= 1 && pageId <= 8) {
+        if (titleKey != null && pageId >= 1 && pageId <= 9) {
             SettingsList.requestHighlight(titleKey);
         }
         switch (pageId) {
@@ -1075,6 +1187,9 @@ public class Hook implements IXposedHookLoadPackage {
                 AboutPage.show(this, ctx);
                 break;
             case 9:
+                showModernPlanPage(ctx);
+                break;
+            case 10:
                 InfoPage.show(this, ctx);
                 break;
             default:
@@ -2211,6 +2326,15 @@ public class Hook implements IXposedHookLoadPackage {
                     public void build(ViewGroup content, final Activity act) {
                         SettingsList list = new SettingsList(act);
 
+                        list.addItem(
+                                "modern_plan_title",
+                                "modern_plan_hint",
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        showModernPlanPage(ctx);
+                                    }
+                                });
                         list.addSwitchItem(
                                 "eye_protection_switch",
                                 "eye_protection_hint",
@@ -2268,6 +2392,475 @@ public class Hook implements IXposedHookLoadPackage {
                                         showHomepageBeautyDialog(ctx);
                                     }
                                 });
+                        content.addView(
+                                list,
+                                new FrameLayout.LayoutParams(
+                                        ViewGroup.LayoutParams.MATCH_PARENT,
+                                        ViewGroup.LayoutParams.MATCH_PARENT));
+                    }
+                });
+    }
+
+    private void showModernPlanPage(final Context ctx) {
+        final Activity act = getActivityFrom(ctx);
+        if (act == null) return;
+        SettingsUI.showPage(
+                act,
+                "modern_plan_title",
+                new SettingsUI.PageContentBuilder() {
+                    @Override
+                    public void build(ViewGroup content, final Activity act) {
+                        final SettingsList list = new SettingsList(act);
+
+                        final boolean[] suppressSwitch = {false};
+                        list.addSwitchItem(
+                                "glass_enable",
+                                "glass_hint",
+                                GlassPrefs.isEnabled(ctx),
+                                new CompoundButton.OnCheckedChangeListener() {
+                                    @Override
+                                    public void onCheckedChanged(
+                                            final CompoundButton buttonView, boolean isChecked) {
+                                        if (suppressSwitch[0]) {
+                                            return;
+                                        }
+                                        if (!isChecked) {
+                                            GlassPrefs.setEnabled(ctx, false);
+                                            GlassUI.refresh(ctx);
+                                            return;
+                                        }
+                                        if (!isViaVersionAtLeast(20261113)) {
+                                            revertGlassSwitch(buttonView, list, suppressSwitch);
+                                            SettingsUI.showMessageDialog(
+                                                    act, "glass_warn_title", "glass_warn_msg");
+                                            return;
+                                        }
+                                        revertGlassSwitch(buttonView, list, suppressSwitch);
+                                        SettingsUI.showMessageDialog(
+                                                act,
+                                                "glass_disclaimer_title",
+                                                "glass_disclaimer_msg",
+                                                "dialog_ok",
+                                                "dialog_cancel",
+                                                new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        suppressSwitch[0] = true;
+                                                        buttonView.setChecked(true);
+                                                        suppressSwitch[0] = false;
+                                                        list.setSwitchChecked("glass_enable", true);
+                                                        GlassPrefs.setEnabled(ctx, true);
+                                                        GlassUI.refresh(ctx);
+                                                    }
+                                                },
+                                                new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        GlassPrefs.setEnabled(ctx, false);
+                                                        GlassUI.refresh(ctx);
+                                                    }
+                                                });
+                                    }
+                                });
+
+                        list.addItemKeepRipple(
+                                "glass_notes_title",
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        SettingsUI.showMessageDialog(
+                                                act, "glass_notes_title", "glass_notes_content");
+                                    }
+                                });
+
+                        list.addSectionHeader("glass_advanced");
+
+                        final java.util.List<Integer> sliderRows =
+                                new java.util.ArrayList<Integer>();
+                        final java.util.List<Integer> sliderDefaults =
+                                new java.util.ArrayList<Integer>();
+
+                        list.addSectionHeader("glass_section_material");
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_OPACITY,
+                                "glass_opacity",
+                                0,
+                                100,
+                                5,
+                                100,
+                                "%",
+                                null);
+
+                        list.addSectionHeader("glass_section_shape");
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_RADIUS,
+                                "glass_radius",
+                                20,
+                                48,
+                                1,
+                                40,
+                                " dp",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_CURVE,
+                                "glass_curve",
+                                0,
+                                100,
+                                5,
+                                0,
+                                "%",
+                                null);
+
+                        list.addSectionHeader("glass_section_layout");
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_SIDE,
+                                "glass_side",
+                                0,
+                                40,
+                                1,
+                                16,
+                                " dp",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_TOP,
+                                "glass_top",
+                                0,
+                                32,
+                                1,
+                                10,
+                                " dp",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_GAP,
+                                "glass_gap",
+                                0,
+                                64,
+                                1,
+                                14,
+                                " dp",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_TOP_EXTRA,
+                                "glass_top_extra",
+                                0,
+                                24,
+                                1,
+                                4,
+                                " dp",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_BOTTOM_EXTRA,
+                                "glass_bottom_extra",
+                                0,
+                                24,
+                                1,
+                                0,
+                                " dp",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_SEARCH_HEIGHT,
+                                "glass_search_height",
+                                60,
+                                120,
+                                2,
+                                72,
+                                " dp",
+                                null);
+
+                        list.addSectionHeader("glass_section_depth");
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_SHADOW_TOP_SIZE,
+                                "glass_shadow_top_size",
+                                0,
+                                80,
+                                2,
+                                40,
+                                " dp",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_SHADOW_TOP_DENSITY,
+                                "glass_shadow_top_density",
+                                0,
+                                100,
+                                5,
+                                30,
+                                "%",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_SHADOW_BOTTOM_SIZE,
+                                "glass_shadow_bottom_size",
+                                0,
+                                80,
+                                2,
+                                60,
+                                " dp",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_SHADOW_BOTTOM_DENSITY,
+                                "glass_shadow_bottom_density",
+                                0,
+                                100,
+                                5,
+                                30,
+                                "%",
+                                null);
+
+                        list.addSectionHeader("glass_section_menu");
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_MENU_WIDTH,
+                                "glass_menu_width",
+                                0,
+                                600,
+                                10,
+                                0,
+                                " dp",
+                                autoValueFormatter(ctx));
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_MENU_HEIGHT,
+                                "glass_menu_height",
+                                0,
+                                800,
+                                10,
+                                0,
+                                " dp",
+                                autoValueFormatter(ctx));
+
+                        list.addSectionHeader("glass_section_anim");
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_MENU_ANIM_IN,
+                                "glass_menu_anim_in",
+                                0,
+                                600,
+                                10,
+                                100,
+                                " ms",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_MENU_ANIM_OUT,
+                                "glass_menu_anim_out",
+                                0,
+                                600,
+                                10,
+                                100,
+                                " ms",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_MENU_ANIM_SCALE,
+                                "glass_menu_anim_scale",
+                                50,
+                                100,
+                                5,
+                                75,
+                                "%",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_MENU_ANIM_OFFSET,
+                                "glass_menu_anim_offset",
+                                0,
+                                40,
+                                1,
+                                0,
+                                " dp",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_PANEL_ANIM_IN,
+                                "glass_panel_anim_in",
+                                0,
+                                600,
+                                10,
+                                100,
+                                " ms",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_PANEL_ANIM_OUT,
+                                "glass_panel_anim_out",
+                                0,
+                                600,
+                                10,
+                                100,
+                                " ms",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_PANEL_ANIM_SCALE,
+                                "glass_panel_anim_scale",
+                                50,
+                                100,
+                                5,
+                                75,
+                                "%",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_PANEL_ANIM_OFFSET,
+                                "glass_panel_anim_offset",
+                                0,
+                                40,
+                                1,
+                                0,
+                                " dp",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_SEARCH_ANIM_IN,
+                                "glass_search_anim_in",
+                                0,
+                                600,
+                                10,
+                                320,
+                                " ms",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_SEARCH_ANIM_OUT,
+                                "glass_search_anim_out",
+                                0,
+                                600,
+                                10,
+                                420,
+                                " ms",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_SEARCH_ANIM_SCALE,
+                                "glass_search_anim_scale",
+                                50,
+                                100,
+                                5,
+                                50,
+                                "%",
+                                null);
+                        addGlassSlider(
+                                ctx,
+                                list,
+                                sliderRows,
+                                sliderDefaults,
+                                GlassPrefs.KEY_SEARCH_ANIM_RISE,
+                                "glass_search_anim_rise",
+                                0,
+                                100,
+                                5,
+                                100,
+                                "%",
+                                null);
+
+                        list.addItemKeepRipple(
+                                "glass_reset",
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        GlassPrefs.resetAppearance(ctx);
+                                        for (int i = 0; i < sliderRows.size(); i++) {
+                                            list.updateSlider(
+                                                    sliderRows.get(i).intValue(),
+                                                    sliderDefaults.get(i).intValue());
+                                        }
+                                        GlassUI.refresh(ctx);
+                                        jiguroMessageWithContext(
+                                                ctx,
+                                                LocalizedStringProvider.getInstance()
+                                                        .get(ctx, "glass_reset_done"));
+                                    }
+                                });
 
                         content.addView(
                                 list,
@@ -2276,6 +2869,63 @@ public class Hook implements IXposedHookLoadPackage {
                                         ViewGroup.LayoutParams.MATCH_PARENT));
                     }
                 });
+    }
+
+    private static void revertGlassSwitch(
+            CompoundButton buttonView, SettingsList list, boolean[] suppress) {
+        suppress[0] = true;
+        buttonView.setChecked(false);
+        suppress[0] = false;
+        list.setSwitchChecked("glass_enable", false);
+    }
+
+    private void addGlassSlider(
+            final Context ctx,
+            SettingsList list,
+            java.util.List<Integer> rows,
+            java.util.List<Integer> defaults,
+            final String key,
+            String labelKey,
+            int min,
+            int max,
+            int step,
+            int def,
+            String suffix,
+            ViaSliderRow.ValueFormatter formatter) {
+        int value = GlassMetrics.clamp(Hook.getPrefInt(ctx, key, def), min, max);
+        int index =
+                list.addSliderItem(
+                        labelKey,
+                        null,
+                        min,
+                        max,
+                        step,
+                        value,
+                        suffix,
+                        new ViaSliderRow.OnSliderChangeListener() {
+                            @Override
+                            public void onSliderChanged(int v) {}
+
+                            @Override
+                            public void onSliderCommitted(int v) {
+                                GlassPrefs.setInt(ctx, key, v);
+                                GlassUI.refresh(ctx);
+                            }
+                        },
+                        formatter);
+        rows.add(Integer.valueOf(index));
+        defaults.add(Integer.valueOf(def));
+    }
+
+    private static ViaSliderRow.ValueFormatter autoValueFormatter(final Context ctx) {
+        return new ViaSliderRow.ValueFormatter() {
+            @Override
+            public String format(int value) {
+                return value == 0
+                        ? LocalizedStringProvider.getInstance().get(ctx, "glass_auto")
+                        : null;
+            }
+        };
     }
 
     private void showComponentBlockSelectDialog(final Activity act, final Context ctx) {
@@ -7278,15 +7928,7 @@ public class Hook implements IXposedHookLoadPackage {
                             ViaClassMapping.getMethodName(
                                     ViaClassMapping.ClassMethodKey.SCRIPT_REPO_2, ctx);
 
-                    XposedHelpers.findAndHookMethod(
-                            scriptRepo2Class,
-                            cl,
-                            scriptRepo2Method,
-                            int.class,
-                            int.class,
-                            String.class,
-                            String.class,
-                            String.class,
+                    final XC_MethodHook blockMenuHook =
                             new XC_MethodHook() {
                                 @Override
                                 protected void beforeHookedMethod(MethodHookParam param)
@@ -7318,7 +7960,37 @@ public class Hook implements IXposedHookLoadPackage {
                                         bvLogVerbose("[BetterVia] 已阻止菜单栏显示");
                                     }
                                 }
-                            });
+                            };
+                    boolean blockHookInstalled = false;
+                    try {
+                        blockMenuBarHook =
+                                XposedHelpers.findAndHookMethod(
+                                        scriptRepo2Class,
+                                        cl,
+                                        scriptRepo2Method,
+                                        int.class,
+                                        int.class,
+                                        String.class,
+                                        String.class,
+                                        String.class,
+                                        boolean.class,
+                                        blockMenuHook);
+                        blockHookInstalled = true;
+                    } catch (Throwable ignored) {
+                    }
+                    if (!blockHookInstalled) {
+                        blockMenuBarHook =
+                                XposedHelpers.findAndHookMethod(
+                                        scriptRepo2Class,
+                                        cl,
+                                        scriptRepo2Method,
+                                        int.class,
+                                        int.class,
+                                        String.class,
+                                        String.class,
+                                        String.class,
+                                        blockMenuHook);
+                    }
                     bvLog("[BetterVia] 屏蔽菜单栏Hook已启用");
                 } catch (Throwable e) {
                     bvLog("[BetterVia] 屏蔽菜单栏Hook失败: " + e.getMessage());
@@ -7483,7 +8155,7 @@ public class Hook implements IXposedHookLoadPackage {
             {
                 "ua_name_edge",
                 "Mozilla/5.0 (Linux; {android_version}; K) AppleWebKit/537.36 (KHTML, like Gecko)"
-                        + " Chrome/134.0.0.0 Mobile Safari/537.36 EdgA/134.0.0.0"
+                    + " Chrome/134.0.0.0 Mobile Safari/537.36 EdgA/134.0.0.0"
             },
             {
                 "ua_name_qq",
@@ -7506,8 +8178,8 @@ public class Hook implements IXposedHookLoadPackage {
             {
                 "ua_name_simple",
                 "Mozilla/5.0 (Linux; {android_version}; {device_model} Build/{build_version}; wv)"
-                        + " AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 danSearchCraft"
-                        + " Chrome/76.0.3809.89 Mobile Safari/537.36"
+                    + " AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 danSearchCraft"
+                    + " Chrome/76.0.3809.89 Mobile Safari/537.36"
             },
             {
                 "ua_name_chrome",
@@ -7530,7 +8202,7 @@ public class Hook implements IXposedHookLoadPackage {
             {
                 "ua_name_taobao",
                 "Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/536.11 (KHTML, like Gecko)"
-                        + " Chrome/20.0.1132.11 TaoBrowser/2.0 Safari/536.11"
+                    + " Chrome/20.0.1132.11 TaoBrowser/2.0 Safari/536.11"
             }
         };
 
@@ -10861,7 +11533,7 @@ public class Hook implements IXposedHookLoadPackage {
         }
     }
 
-    static void putPrefBoolean(Context ctx, String key, boolean value) {
+    public static void putPrefBoolean(Context ctx, String key, boolean value) {
         try {
             prefs(ctx).edit().putBoolean(key, value).apply();
         } catch (Throwable e) {
@@ -11336,7 +12008,7 @@ public class Hook implements IXposedHookLoadPackage {
         }
     }
 
-    static int getPrefInt(Context ctx, String key, int def) {
+    public static int getPrefInt(Context ctx, String key, int def) {
         try {
             return prefs(ctx).getInt(key, def);
         } catch (Throwable e) {
@@ -11356,7 +12028,7 @@ public class Hook implements IXposedHookLoadPackage {
         }
     }
 
-    static void putPrefInt(Context ctx, String key, int value) {
+    public static void putPrefInt(Context ctx, String key, int value) {
         try {
             prefs(ctx).edit().putInt(key, value).apply();
         } catch (Throwable e) {

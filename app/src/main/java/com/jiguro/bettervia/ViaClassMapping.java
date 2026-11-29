@@ -129,6 +129,19 @@ public class ViaClassMapping {
         SETTINGS_SEARCH_RESULTS_FIELD("gb.l6", "u0"),
         SETTINGS_SEARCH_RESULT_CLICK("gb.l6", "r3"),
 
+        GLASS_ROOT("mark.via.browser.z5", ""),
+        GLASS_ROOT_REBUILD("mark.via.browser.z5", "j"),
+        GLASS_MODE_DISPATCH("mark.via.browser.q4", "s9"),
+        GLASS_INSETS("mark.via.browser.q4", "r4"),
+        GLASS_FIELD_CONTENT("mark.via.browser.z5", "e"),
+        GLASS_FIELD_TOP("mark.via.browser.z5", "n"),
+        GLASS_FIELD_BOTTOM("mark.via.browser.z5", "o"),
+        GLASS_FIELD_WINDOW_BG("mark.via.browser.z5", "l"),
+        GLASS_FIELD_PROGRESS("mark.via.browser.z5", "k"),
+        GLASS_MENU_START("i8.k", "R1"),
+        GLASS_PANEL_CREATE("f8.c", "A1"),
+        GLASS_SEARCH_CREATE("sb.k0", "V1"),
+
         SHELL_WEBVIEW_FIELD("mark.via.Shell", "");
 
         private final String className;
@@ -192,7 +205,8 @@ public class ViaClassMapping {
             new HashMap<>();
 
     private static final int[] DEFAULT_VERSION_CODES = {
-        20261113, 20260823, 20260706, 20260410, 20260211, 20251223, 20251024, 20250907, 20250713
+        20261125, 20261113, 20260823, 20260706, 20260410, 20260211, 20251223, 20251024, 20250907,
+        20250713
     };
 
     private static final int PREDICTIVE_BACK_SWITCH_MIN_VERSION_CODE = 20260823;
@@ -210,6 +224,141 @@ public class ViaClassMapping {
         for (ResourceKey key : ResourceKey.values()) {
             DEFAULT_RESOURCE_MAPPINGS.put(key, new ResourceMapping(key.getDefaultResourceId()));
         }
+
+        Map<ClassMethodKey, ClassMethodMapping> v750Map = new HashMap<>();
+        v750Map.put(ClassMethodKey.PRIVACY_LOCK_WHITELIST, new ClassMethodMapping("hb.o6", "p3"));
+        v750Map.put(
+                ClassMethodKey.PRIVACY_LOCK_OVERLAY, new ClassMethodMapping("hb.o6", "r3", "v5.q"));
+        v750Map.put(ClassMethodKey.VIA_CHECK_CLASS, new ClassMethodMapping("c6.h1", ""));
+        v750Map.put(ClassMethodKey.WHITELIST_AD, new ClassMethodMapping("c6.h1", "p"));
+        v750Map.put(ClassMethodKey.WHITELIST_SNIFF, new ClassMethodMapping("c6.h1", "s"));
+        v750Map.put(ClassMethodKey.WHITELIST_SCRIPT, new ClassMethodMapping("c6.h1", "r"));
+        v750Map.put(ClassMethodKey.WHITELIST_DOWNLOAD, new ClassMethodMapping("c6.h1", "q"));
+        v750Map.put(ClassMethodKey.WHITELIST_CORE, new ClassMethodMapping("c6.h1", "t"));
+        v750Map.put(ClassMethodKey.GLASS_ROOT, new ClassMethodMapping("mark.via.browser.z5", ""));
+        v750Map.put(
+                ClassMethodKey.GLASS_ROOT_REBUILD,
+                new ClassMethodMapping("mark.via.browser.z5", "j"));
+        v750Map.put(
+                ClassMethodKey.GLASS_FIELD_CONTENT,
+                new ClassMethodMapping("mark.via.browser.z5", "e"));
+        v750Map.put(
+                ClassMethodKey.GLASS_FIELD_TOP, new ClassMethodMapping("mark.via.browser.z5", "p"));
+        v750Map.put(
+                ClassMethodKey.GLASS_FIELD_BOTTOM,
+                new ClassMethodMapping("mark.via.browser.z5", "q"));
+        v750Map.put(
+                ClassMethodKey.GLASS_FIELD_WINDOW_BG,
+                new ClassMethodMapping("mark.via.browser.z5", "n"));
+        v750Map.put(
+                ClassMethodKey.GLASS_FIELD_PROGRESS,
+                new ClassMethodMapping("mark.via.browser.z5", "m"));
+        v750Map.put(ClassMethodKey.HOMEPAGE_CSS_WRITER_A, new ClassMethodMapping("c6.d", "a"));
+        v750Map.put(
+                ClassMethodKey.SETTINGS_SEARCH_INDEX,
+                new ClassMethodMapping("mark.via.settings.search.c", "a"));
+        v750Map.put(
+                ClassMethodKey.SETTINGS_SEARCH_ITEM_CLASS,
+                new ClassMethodMapping("mark.via.settings.search.b", ""));
+        v750Map.put(ClassMethodKey.ICON_LOADER, new ClassMethodMapping("lb.g", "a"));
+        v750Map.put(
+                ClassMethodKey.PRIVACY_LOCK_VERIFY_1,
+                new ClassMethodMapping("mark.via.browser.p8", "I0"));
+        v750Map.put(ClassMethodKey.PRIVACY_LOCK_VERIFY_2, new ClassMethodMapping("r8.f", "f"));
+        v750Map.put(ClassMethodKey.SETTINGS_ITEM_CLASS, new ClassMethodMapping("v5.q", ""));
+        v750Map.put(ClassMethodKey.COMPONENT_BLOCK_CLASS, new ClassMethodMapping("v5.q", ""));
+        v750Map.put(ClassMethodKey.COMPONENT_CHECK_METHOD, new ClassMethodMapping("hb.d", "V1"));
+        v750Map.put(ClassMethodKey.SCRIPT_REPO_1, new ClassMethodMapping("s9.c", "g"));
+        v750Map.put(
+                ClassMethodKey.SCRIPT_REPO_2, new ClassMethodMapping("mark.via.browser.q4", "Z7"));
+        v750Map.put(ClassMethodKey.SEARCH_CORRECTION_HOOK, new ClassMethodMapping("c6.y1", "h"));
+        v750Map.put(ClassMethodKey.WINDOW_FULLSCREEN_HELPER, new ClassMethodMapping("x8.h3", "q"));
+        v750Map.put(ClassMethodKey.WINDOW_FULLSCREEN_CHECK, new ClassMethodMapping("x8.h3", "j"));
+        v750Map.put(ClassMethodKey.SHELL_SOFT_INPUT_FLAG, new ClassMethodMapping("", ""));
+        v750Map.put(ClassMethodKey.CUSTOMTAB_SOFT_INPUT_FLAG, new ClassMethodMapping("", ""));
+        v750Map.put(ClassMethodKey.LONG_PRESS_MENU_SHOW_AT, new ClassMethodMapping("q5.k", "i0"));
+        v750Map.put(
+                ClassMethodKey.LONG_PRESS_MENU_ANCHOR_VIEW, new ClassMethodMapping("q5.k", "j0"));
+        v750Map.put(
+                ClassMethodKey.LONG_PRESS_MENU_ANCHOR_VIEW_XY,
+                new ClassMethodMapping("q5.k", "k0"));
+        v750Map.put(
+                ClassMethodKey.LONG_PRESS_MENU_FIELD_CONTENT_HEIGHT,
+                new ClassMethodMapping("q5.k", "c", ""));
+        v750Map.put(
+                ClassMethodKey.LONG_PRESS_MENU_FIELD_CONTENT_TOP,
+                new ClassMethodMapping("q5.k", "e", ""));
+        v750Map.put(
+                ClassMethodKey.ADDRESS_BAR_CLASS,
+                new ClassMethodMapping("mark.via.common.widget.n0", "m"));
+        v750Map.put(
+                ClassMethodKey.ADDRESS_BAR_FIELD_RELOAD,
+                new ClassMethodMapping("mark.via.common.widget.n0", "m", ""));
+        v750Map.put(
+                ClassMethodKey.ADDRESS_BAR_FIELD_LOADING,
+                new ClassMethodMapping("mark.via.common.widget.n0", "r", ""));
+        v750Map.put(
+                ClassMethodKey.ADDRESS_BAR_FIELD_SCAN_BUTTON,
+                new ClassMethodMapping("mark.via.common.widget.n0", "s", ""));
+        v750Map.put(ClassMethodKey.SEARCH_ICON_DRAWABLE, new ClassMethodMapping("w7.o", "h1", ""));
+        v750Map.put(ClassMethodKey.SEARCH_ICON_NAME, new ClassMethodMapping("w7.u", "Hf", ""));
+        v750Map.put(ClassMethodKey.BACK_ICON_DRAWABLE, new ClassMethodMapping("w7.o", "q", ""));
+        v750Map.put(ClassMethodKey.BACK_ICON_NAME, new ClassMethodMapping("w7.u", "he", ""));
+        v750Map.put(
+                ClassMethodKey.LIST_SEARCH_TOOLBAR,
+                new ClassMethodMapping("com.tuyafeng.support.widget.e0", "c"));
+        v750Map.put(
+                ClassMethodKey.LIST_SEARCH_TOOLBAR_BTN,
+                new ClassMethodMapping("com.tuyafeng.support.widget.e0$b", "a"));
+        v750Map.put(
+                ClassMethodKey.LIST_SEARCH_RULE_FRAGMENT, new ClassMethodMapping("y7.t0", "Z2"));
+        v750Map.put(ClassMethodKey.LIST_SEARCH_RULE_BUILD, new ClassMethodMapping("y7.t0", "D3"));
+        v750Map.put(ClassMethodKey.LIST_SEARCH_RULE_APPLY, new ClassMethodMapping("y7.t0", "N3"));
+        v750Map.put(ClassMethodKey.LIST_SEARCH_RULE_ITEM, new ClassMethodMapping("w4.c", "d"));
+        v750Map.put(
+                ClassMethodKey.LIST_SEARCH_SCRIPT_FRAGMENT, new ClassMethodMapping("oa.f1", "Z2"));
+        v750Map.put(ClassMethodKey.LIST_SEARCH_SCRIPT_BUILD, new ClassMethodMapping("oa.f1", "W3"));
+        v750Map.put(ClassMethodKey.LIST_SEARCH_SCRIPT_APPLY, new ClassMethodMapping("oa.f1", "s4"));
+        v750Map.put(ClassMethodKey.LIST_SEARCH_SCRIPT_ITEM, new ClassMethodMapping("oa.g1", "a,g"));
+        v750Map.put(
+                ClassMethodKey.SETTINGS_SEARCH_RESULTS_FIELD,
+                new ClassMethodMapping("hb.o6", "x0"));
+        v750Map.put(
+                ClassMethodKey.SETTINGS_SEARCH_RESULT_CLICK, new ClassMethodMapping("hb.o6", "s3"));
+        v750Map.put(
+                ClassMethodKey.VIDEO_PLAYER_CLASS,
+                new ClassMethodMapping("com.tuyafeng.support.widget.a0", ""));
+        v750Map.put(
+                ClassMethodKey.VIDEO_PLAYER_FIELD_SPEED,
+                new ClassMethodMapping("com.tuyafeng.support.widget.a0", "F", ""));
+        v750Map.put(
+                ClassMethodKey.VIDEO_PLAYER_FIELD_CALLBACK,
+                new ClassMethodMapping("com.tuyafeng.support.widget.a0", "C", ""));
+        v750Map.put(
+                ClassMethodKey.VIDEO_PLAYER_FIELD_SPEED_TEXT,
+                new ClassMethodMapping("com.tuyafeng.support.widget.a0", "r", ""));
+        v750Map.put(
+                ClassMethodKey.VIDEO_PLAYER_FIELD_START_X,
+                new ClassMethodMapping("com.tuyafeng.support.widget.a0", "a0", ""));
+        v750Map.put(
+                ClassMethodKey.VIDEO_PLAYER_FIELD_START_Y,
+                new ClassMethodMapping("com.tuyafeng.support.widget.a0", "b0", ""));
+        v750Map.put(
+                ClassMethodKey.VIDEO_PLAYER_CALLBACK_SET_SPEED,
+                new ClassMethodMapping("com.tuyafeng.support.widget.a0$b", "c", ""));
+        v750Map.put(ClassMethodKey.GLASS_MENU_START, new ClassMethodMapping("g8.k", "R1"));
+        v750Map.put(ClassMethodKey.GLASS_PANEL_CREATE, new ClassMethodMapping("d8.c", "A1"));
+        v750Map.put(ClassMethodKey.GLASS_SEARCH_CREATE, new ClassMethodMapping("tb.k0", "V1"));
+        v750Map.put(ClassMethodKey.SHELL_WEBVIEW_FIELD, new ClassMethodMapping("", ""));
+        VERSION_MAPPINGS.put(20261125, v750Map);
+
+        Map<ResourceKey, ResourceMapping> v750ResourceMap = new HashMap<>();
+        v750ResourceMap.put(
+                ResourceKey.DOWNLOAD_DIALOG_COPY_LINK_BUTTON, new ResourceMapping(0x7f0a00cb));
+        v750ResourceMap.put(
+                ResourceKey.DOWNLOAD_DIALOG_CANCEL_BUTTON, new ResourceMapping(0x7f0a00ca));
+        v750ResourceMap.put(ResourceKey.DOWNLOAD_DIALOG_OK_BUTTON, new ResourceMapping(0x7f0a00cf));
+        RESOURCE_ID_MAPPINGS.put(20261125, v750ResourceMap);
 
         Map<ClassMethodKey, ClassMethodMapping> v741Map = new HashMap<>();
         v741Map.put(ClassMethodKey.VIA_CHECK_CLASS, new ClassMethodMapping("r9.k", "u", "r9.a"));
@@ -316,6 +465,32 @@ public class ViaClassMapping {
                 ClassMethodKey.SETTINGS_SEARCH_RESULT_CLICK, new ClassMethodMapping("gb.l6", "r3"));
         v741Map.put(
                 ClassMethodKey.SHELL_WEBVIEW_FIELD, new ClassMethodMapping("mark.via.Shell", ""));
+        v741Map.put(ClassMethodKey.GLASS_ROOT, new ClassMethodMapping("mark.via.browser.z5", ""));
+        v741Map.put(
+                ClassMethodKey.GLASS_ROOT_REBUILD,
+                new ClassMethodMapping("mark.via.browser.z5", "j"));
+        v741Map.put(
+                ClassMethodKey.GLASS_MODE_DISPATCH,
+                new ClassMethodMapping("mark.via.browser.q4", "s9"));
+        v741Map.put(
+                ClassMethodKey.GLASS_INSETS, new ClassMethodMapping("mark.via.browser.q4", "r4"));
+        v741Map.put(
+                ClassMethodKey.GLASS_FIELD_CONTENT,
+                new ClassMethodMapping("mark.via.browser.z5", "e"));
+        v741Map.put(
+                ClassMethodKey.GLASS_FIELD_TOP, new ClassMethodMapping("mark.via.browser.z5", "n"));
+        v741Map.put(
+                ClassMethodKey.GLASS_FIELD_BOTTOM,
+                new ClassMethodMapping("mark.via.browser.z5", "o"));
+        v741Map.put(
+                ClassMethodKey.GLASS_FIELD_WINDOW_BG,
+                new ClassMethodMapping("mark.via.browser.z5", "l"));
+        v741Map.put(
+                ClassMethodKey.GLASS_FIELD_PROGRESS,
+                new ClassMethodMapping("mark.via.browser.z5", "k"));
+        v741Map.put(ClassMethodKey.GLASS_MENU_START, new ClassMethodMapping("i8.k", "R1"));
+        v741Map.put(ClassMethodKey.GLASS_PANEL_CREATE, new ClassMethodMapping("f8.c", "A1"));
+        v741Map.put(ClassMethodKey.GLASS_SEARCH_CREATE, new ClassMethodMapping("sb.k0", "V1"));
         VERSION_MAPPINGS.put(20261113, v741Map);
 
         Map<ResourceKey, ResourceMapping> v741ResourceMap = new HashMap<>();

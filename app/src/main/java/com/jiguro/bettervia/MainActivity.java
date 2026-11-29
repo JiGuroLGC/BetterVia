@@ -58,8 +58,8 @@ public class MainActivity extends Activity {
     private static final String VERCEL_UPDATE_URL = "https://raw.196104.xyz/update.json";
 
     private static final String EXPECTED_PACKAGE_NAME = "com.jiguro.bettervia";
-    private static final int EXPECTED_VERSION_CODE = 20261114;
-    private static final String EXPECTED_VERSION_NAME = "2.3.0";
+    private static final int EXPECTED_VERSION_CODE = 20261129;
+    private static final String EXPECTED_VERSION_NAME = "2.4.0";
 
     private TextView appNameText;
     private TextView byAuthorText;

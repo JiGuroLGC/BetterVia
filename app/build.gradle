@@ -8,8 +8,8 @@ android {
         applicationId "com.jiguro.bettervia"
         minSdkVersion 21
         targetSdkVersion 36
-        versionCode 20261114
-        versionName "2.3.0"
+        versionCode 20261129
+        versionName "2.4.0"
         multiDexEnabled true
     }
 

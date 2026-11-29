@@ -22,13 +22,12 @@ public class ThemeApplier {
     private static final String HOMEPAGE_CSS_FILE = "homepage.css";
     private static final String SETTINGS_XML = "settings.xml";
 
-    private static final String HTML_FIRST_SEARCH_PATTERN =
-            "<a\\s+class\\s*=\\s*\"logo\"\\s+href\\s*=\\s*\"\"\\s+onclick\\s*=\\s*\"javascript:window\\.via\\.cmd\\(257\\);\"\\s+title\\s*=\\s*\"[^\"]*\">";
+    private static final String HTML_FIRST_SEARCH_PATTERN = "<a\\s+class\\s*=\\s*\"logo\"[^>]*>";
 
     private static final String HTML_SECOND_SEARCH_PATTERN =
             "<form\\s+onsubmit\\s*=\\s*\"return\\s+search\\(\\)\"\\s+class\\s*=\\s*\"search_bar\"\\s+title\\s*=\\s*\"[^\"]*\">";
 
-    private static final String CSS_SEARCH_PATTERN = "\\.opSug_wpr td \\{ color: [^;]*; \\}\\}";
+    private static final String CSS_SEARCH_PATTERN = "\\.opSug_wpr td \\{ color: [^;]*; \\}\\}+";
 
     private Context context;
     private Hook.ThemeInfo theme;

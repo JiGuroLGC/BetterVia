@@ -419,6 +419,199 @@ public class LocalizedStringProvider {
         addLocalizedString("eye_protection_switch", "zh-TW", "護眼模式");
         addLocalizedString("eye_protection_switch", "en", "Eye Protection Mode");
 
+        addLocalizedString("modern_plan_title", "zh-CN", "现代悬浮 (实验)");
+        addLocalizedString("modern_plan_title", "zh-TW", "現代懸浮 (實驗)");
+        addLocalizedString("modern_plan_title", "en", "Modern Floating (Experimental)");
+        addLocalizedString("modern_plan_hint", "zh-CN", "使主页各栏及窗口悬浮，引入现代风格");
+        addLocalizedString("modern_plan_hint", "zh-TW", "使主頁各欄及視窗懸浮，引入現代風格");
+        addLocalizedString(
+                "modern_plan_hint",
+                "en",
+                "Make the columns and windows on the homepage float to give it a modern look");
+
+        addLocalizedString("glass_enable", "zh-CN", "启用现代悬浮");
+        addLocalizedString("glass_enable", "zh-TW", "啟用現代懸浮");
+        addLocalizedString("glass_enable", "en", "Enable modern floating");
+        addLocalizedString("glass_hint", "zh-CN", "工具条与搜索栏改为悬浮圆角卡片");
+        addLocalizedString("glass_hint", "zh-TW", "工具列與搜尋列改為懸浮圓角卡片");
+        addLocalizedString("glass_hint", "en", "Toolbar and search bar as floating rounded cards");
+        addLocalizedString("glass_notes_title", "zh-CN", "注意事项");
+        addLocalizedString("glass_notes_title", "zh-TW", "注意事項");
+        addLocalizedString("glass_notes_title", "en", "Notes");
+        addLocalizedString(
+                "glass_notes_content",
+                "zh-CN",
+                "• 该功能还处于测试阶段，可能还不支持旧版本，同时出现很多适配性问题，敬请见谅\n"
+                        + "• 修改完下方设置或者在 Via 中修改工具栏样式后，要立刻重启才能够生效\n"
+                        + "• 感谢酷安大佬 @上班摸鱼下班炸鱼 提供部分代码和思路");
+        addLocalizedString(
+                "glass_notes_content",
+                "zh-TW",
+                "• 該功能還處於測試階段，可能還不支援舊版本，同時出現很多適配性問題，敬請見諒\n"
+                        + "• 修改完下方設定或者在 Via 中修改工具列樣式後，要立刻重啟才能夠生效\n"
+                        + "• 感謝酷安大佬 @上班摸鱼下班炸鱼 提供部分代碼和思路");
+        addLocalizedString(
+                "glass_notes_content",
+                "en",
+                "• This feature is still in the testing phase and may not yet support older"
+                    + " versions; there may also be many compatibility issues. We appreciate your"
+                    + " understanding.\n"
+                    + "• After modifying the settings below or changing the toolbar style in Via,"
+                    + " you must restart immediately for the changes to take effect.\n"
+                    + "• Thanks to CoolAPK developer @上班摸鱼下班炸鱼 for providing some of the code and"
+                    + " ideas.");
+        addLocalizedString("glass_advanced", "zh-CN", "高级");
+        addLocalizedString("glass_advanced", "zh-TW", "進階");
+        addLocalizedString("glass_advanced", "en", "Advanced");
+
+        addLocalizedString("glass_opacity", "zh-CN", "底色不透明度");
+        addLocalizedString("glass_opacity", "zh-TW", "底色不透明度");
+        addLocalizedString("glass_opacity", "en", "Tint opacity");
+        addLocalizedString("glass_radius", "zh-CN", "圆角");
+        addLocalizedString("glass_radius", "zh-TW", "圓角");
+        addLocalizedString("glass_radius", "en", "Corner radius");
+        addLocalizedString("glass_curve", "zh-CN", "G2 曲线形状");
+        addLocalizedString("glass_curve", "zh-TW", "G2 曲線形狀");
+        addLocalizedString("glass_curve", "en", "G2 corner curve");
+        addLocalizedString("glass_side", "zh-CN", "左右留白");
+        addLocalizedString("glass_side", "zh-TW", "左右留白");
+        addLocalizedString("glass_side", "en", "Side margin");
+        addLocalizedString("glass_top", "zh-CN", "上条上方间距");
+        addLocalizedString("glass_top", "zh-TW", "上條上方間距");
+        addLocalizedString("glass_top", "en", "Top bar offset");
+        addLocalizedString("glass_gap", "zh-CN", "底部留白");
+        addLocalizedString("glass_gap", "zh-TW", "底部留白");
+        addLocalizedString("glass_gap", "en", "Bottom margin");
+        addLocalizedString("glass_top_extra", "zh-CN", "上条额外高度");
+        addLocalizedString("glass_top_extra", "zh-TW", "上條額外高度");
+        addLocalizedString("glass_top_extra", "en", "Top bar extra height");
+        addLocalizedString("glass_bottom_extra", "zh-CN", "下条额外高度");
+        addLocalizedString("glass_bottom_extra", "zh-TW", "下條額外高度");
+        addLocalizedString("glass_bottom_extra", "en", "Bottom bar extra height");
+        addLocalizedString("glass_search_height", "zh-CN", "输入卡片高度");
+        addLocalizedString("glass_search_height", "zh-TW", "輸入卡片高度");
+        addLocalizedString("glass_search_height", "en", "Search card height");
+        addLocalizedString("glass_shadow_top_size", "zh-CN", "上条阴影范围");
+        addLocalizedString("glass_shadow_top_size", "zh-TW", "上條陰影範圍");
+        addLocalizedString("glass_shadow_top_size", "en", "Top bar shadow spread");
+        addLocalizedString("glass_shadow_bottom_size", "zh-CN", "下条阴影范围");
+        addLocalizedString("glass_shadow_bottom_size", "zh-TW", "下條陰影範圍");
+        addLocalizedString("glass_shadow_bottom_size", "en", "Bottom bar shadow spread");
+        addLocalizedString("glass_reset", "zh-CN", "恢复默认外观");
+        addLocalizedString("glass_reset", "zh-TW", "恢復預設外觀");
+        addLocalizedString("glass_reset", "en", "Reset appearance");
+        addLocalizedString("glass_reset_done", "zh-CN", "已恢复默认外观");
+        addLocalizedString("glass_reset_done", "zh-TW", "已恢復預設外觀");
+        addLocalizedString("glass_reset_done", "en", "Appearance reset");
+
+        addLocalizedString("glass_warn_title", "zh-CN", "版本不兼容提示");
+        addLocalizedString("glass_warn_title", "zh-TW", "版本不相容提示");
+        addLocalizedString("glass_warn_title", "en", "Version Incompatibility Warning");
+        addLocalizedString(
+                "glass_warn_msg",
+                "zh-CN",
+                "当前 Via 版本低于 7.4.1。现代悬浮仍在测试中，暂不支持较低版本，请升级 Via 或切换映射版本后再试。");
+        addLocalizedString(
+                "glass_warn_msg",
+                "zh-TW",
+                "當前 Via 版本低於 7.4.1。現代懸浮仍在測試中，暫不支援較低版本，請升級 Via 或切換映射版本後再試。");
+        addLocalizedString(
+                "glass_warn_msg",
+                "en",
+                "The current Via version is below 7.4.1. Modern Floating is still in testing and"
+                    + " does not support older versions yet. Update Via or switch the mapping"
+                    + " version and try again.");
+        addLocalizedString("glass_disclaimer_title", "zh-CN", "使用前请确认");
+        addLocalizedString("glass_disclaimer_title", "zh-TW", "使用前請確認");
+        addLocalizedString("glass_disclaimer_title", "en", "Before You Continue");
+        addLocalizedString(
+                "glass_disclaimer_msg",
+                "zh-CN",
+                "现代悬浮仍在测试阶段，开启后可能出现明显卡顿、掉帧或界面错位等异常，且不同 Via 版本表现可能不一致。确认开启？");
+        addLocalizedString(
+                "glass_disclaimer_msg",
+                "zh-TW",
+                "現代懸浮仍在測試階段，開啟後可能出現明顯卡頓、掉幀或介面錯位等異常，且不同 Via 版本表現可能不一致。確認開啟？");
+        addLocalizedString(
+                "glass_disclaimer_msg",
+                "en",
+                "Modern Floating is still in testing. Enabling it may cause noticeable lag, dropped"
+                    + " frames or layout glitches, and behavior may differ between Via versions."
+                    + " Enable it?");
+
+        addLocalizedString("glass_auto", "zh-CN", "自动");
+        addLocalizedString("glass_auto", "zh-TW", "自動");
+        addLocalizedString("glass_auto", "en", "Auto");
+
+        addLocalizedString("glass_section_material", "zh-CN", "材质");
+        addLocalizedString("glass_section_material", "zh-TW", "材質");
+        addLocalizedString("glass_section_material", "en", "Material");
+        addLocalizedString("glass_section_shape", "zh-CN", "形状");
+        addLocalizedString("glass_section_shape", "zh-TW", "形狀");
+        addLocalizedString("glass_section_shape", "en", "Shape");
+        addLocalizedString("glass_section_layout", "zh-CN", "布局");
+        addLocalizedString("glass_section_layout", "zh-TW", "佈局");
+        addLocalizedString("glass_section_layout", "en", "Layout");
+        addLocalizedString("glass_section_depth", "zh-CN", "立体与阴影");
+        addLocalizedString("glass_section_depth", "zh-TW", "立體與陰影");
+        addLocalizedString("glass_section_depth", "en", "Depth and shadow");
+        addLocalizedString("glass_section_menu", "zh-CN", "菜单卡片");
+        addLocalizedString("glass_section_menu", "zh-TW", "選單卡片");
+        addLocalizedString("glass_section_menu", "en", "Menu card");
+        addLocalizedString("glass_section_anim", "zh-CN", "动画");
+        addLocalizedString("glass_section_anim", "zh-TW", "動畫");
+        addLocalizedString("glass_section_anim", "en", "Animation");
+
+        addLocalizedString("glass_shadow_top_density", "zh-CN", "上条阴影浓度");
+        addLocalizedString("glass_shadow_top_density", "zh-TW", "上條陰影濃度");
+        addLocalizedString("glass_shadow_top_density", "en", "Top bar shadow density");
+        addLocalizedString("glass_shadow_bottom_density", "zh-CN", "下条阴影浓度");
+        addLocalizedString("glass_shadow_bottom_density", "zh-TW", "下條陰影濃度");
+        addLocalizedString("glass_shadow_bottom_density", "en", "Bottom bar shadow density");
+        addLocalizedString("glass_menu_width", "zh-CN", "菜单卡片宽度");
+        addLocalizedString("glass_menu_width", "zh-TW", "選單卡片寬度");
+        addLocalizedString("glass_menu_width", "en", "Menu card width");
+        addLocalizedString("glass_menu_height", "zh-CN", "菜单卡片高度");
+        addLocalizedString("glass_menu_height", "zh-TW", "選單卡片高度");
+        addLocalizedString("glass_menu_height", "en", "Menu card height");
+
+        addLocalizedString("glass_menu_anim_in", "zh-CN", "菜单弹出时长");
+        addLocalizedString("glass_menu_anim_in", "zh-TW", "選單彈出時長");
+        addLocalizedString("glass_menu_anim_in", "en", "Menu enter duration");
+        addLocalizedString("glass_menu_anim_out", "zh-CN", "菜单收回时长");
+        addLocalizedString("glass_menu_anim_out", "zh-TW", "選單收回時長");
+        addLocalizedString("glass_menu_anim_out", "en", "Menu exit duration");
+        addLocalizedString("glass_menu_anim_scale", "zh-CN", "菜单起始缩放");
+        addLocalizedString("glass_menu_anim_scale", "zh-TW", "選單起始縮放");
+        addLocalizedString("glass_menu_anim_scale", "en", "Menu start scale");
+        addLocalizedString("glass_menu_anim_offset", "zh-CN", "菜单起始位移");
+        addLocalizedString("glass_menu_anim_offset", "zh-TW", "選單起始位移");
+        addLocalizedString("glass_menu_anim_offset", "en", "Menu start offset");
+        addLocalizedString("glass_panel_anim_in", "zh-CN", "书签卡片弹出时长");
+        addLocalizedString("glass_panel_anim_in", "zh-TW", "書籤卡片彈出時長");
+        addLocalizedString("glass_panel_anim_in", "en", "Bookmark card enter duration");
+        addLocalizedString("glass_panel_anim_out", "zh-CN", "书签卡片收回时长");
+        addLocalizedString("glass_panel_anim_out", "zh-TW", "書籤卡片收回時長");
+        addLocalizedString("glass_panel_anim_out", "en", "Bookmark card exit duration");
+        addLocalizedString("glass_panel_anim_scale", "zh-CN", "书签卡片起始缩放");
+        addLocalizedString("glass_panel_anim_scale", "zh-TW", "書籤卡片起始縮放");
+        addLocalizedString("glass_panel_anim_scale", "en", "Bookmark card start scale");
+        addLocalizedString("glass_panel_anim_offset", "zh-CN", "书签卡片起始位移");
+        addLocalizedString("glass_panel_anim_offset", "zh-TW", "書籤卡片起始位移");
+        addLocalizedString("glass_panel_anim_offset", "en", "Bookmark card start offset");
+        addLocalizedString("glass_search_anim_in", "zh-CN", "搜索卡片弹出时长");
+        addLocalizedString("glass_search_anim_in", "zh-TW", "搜尋卡片彈出時長");
+        addLocalizedString("glass_search_anim_in", "en", "Search card enter duration");
+        addLocalizedString("glass_search_anim_out", "zh-CN", "搜索卡片收回时长");
+        addLocalizedString("glass_search_anim_out", "zh-TW", "搜尋卡片收起時長");
+        addLocalizedString("glass_search_anim_out", "en", "Search card exit duration");
+        addLocalizedString("glass_search_anim_scale", "zh-CN", "搜索卡片起始缩放");
+        addLocalizedString("glass_search_anim_scale", "zh-TW", "搜尋卡片起始縮放");
+        addLocalizedString("glass_search_anim_scale", "en", "Search card start scale");
+        addLocalizedString("glass_search_anim_rise", "zh-CN", "搜索卡片升降幅度");
+        addLocalizedString("glass_search_anim_rise", "zh-TW", "搜尋卡片升降幅度");
+        addLocalizedString("glass_search_anim_rise", "en", "Search card rise");
+
         addLocalizedString("eye_protection_hint", "zh-CN", "屏幕偏暖，减少蓝光对眼睛的伤害");
         addLocalizedString("eye_protection_hint", "zh-TW", "屏幕偏暖，減少藍光對眼睛的傷害");
         addLocalizedString(
@@ -2172,14 +2365,14 @@ public class LocalizedStringProvider {
                 "about_thanks_content",
                 "zh-CN",
                 "Github，IntelliJ IDEA，AIDE+，AndroidIDE，AOSP，Xposed Framework"
-                        + " API，Vercel，Cloudflare，apksig，MT管理器，NP管理器，DeepSeek，Kimi，ChatGPT，Google"
-                        + " Gemini，CodeBuddy，Hitokoto，HTML2WEB，kkFileView，BaseMetas");
+                    + " API，Vercel，Cloudflare，apksig，MT管理器，NP管理器，DeepSeek，Kimi，ChatGPT，Google"
+                    + " Gemini，CodeBuddy，Hitokoto，HTML2WEB，kkFileView，BaseMetas");
         addLocalizedString(
                 "about_thanks_content",
                 "zh-TW",
                 "Github，IntelliJ IDEA，AIDE+，AndroidIDE，AOSP，Xposed Framework"
-                        + " API，Vercel，Cloudflare，apksig，MT管理器，NP管理器，DeepSeek，Kimi，ChatGPT，Google"
-                        + " Gemini，CodeBuddy，Hitokoto，HTML2WEB，kkFileView，BaseMetas");
+                    + " API，Vercel，Cloudflare，apksig，MT管理器，NP管理器，DeepSeek，Kimi，ChatGPT，Google"
+                    + " Gemini，CodeBuddy，Hitokoto，HTML2WEB，kkFileView，BaseMetas");
         addLocalizedString(
                 "about_thanks_content",
                 "en",
@@ -2331,7 +2524,7 @@ public class LocalizedStringProvider {
                 "download_dialog_share_hint",
                 "en",
                 "Add a share button in the download dialog box to facilitate sharing to other"
-                        + " applications");
+                    + " applications");
 
         addLocalizedString("download_dialog_share_enabled", "zh-CN", "下载分享功能已启用");
         addLocalizedString("download_dialog_share_enabled", "zh-TW", "下載分享功能已啟用");
@@ -2485,26 +2678,26 @@ public class LocalizedStringProvider {
                 "monet_notes_content",
                 "zh-CN",
                 "•「莫奈取色」仅在 Android 12 及以上设备上才能够生效，运行美化版软件的设备必须满足需求\n"
-                        + "• 强烈建议在运行该功能之前进行数据备份，特别是没有 Root 的用户，由于签名不同，会需要删除原版 Via\n"
-                        + "• 修改包名和版本可能会导致某些未知问题，由于技术不够成熟，若确实需要修改，请您在安装后使用第三方修改器进行修改\n"
-                        + "• 应选择合适的网络源和网络环境，保证资源下载过程不被中断\n"
-                        + "• Via 安装包国内版来自 Via 官网，国外版来自 Google Play Store ，均通过正规途径获得\n"
-                        + "• 修改版 Via 仅替换关于颜色和外观的资源，不进行任何其他修改\n"
-                        + "• 该功能还在研发中，在某些设备上可能不够稳定，导致 Via 闪退，模块也可能因为权限问题，不能正确处理文件\n"
-                        + "• 由于资源文件存储在云端，为了避免资源浪费，我们不会保留旧版资源，故如果您使用旧版本的 BetterVia 或 Via"
-                        + " ，「莫奈时刻」功能中所输出的安装包也应是最新版本的 Via");
+                    + "• 强烈建议在运行该功能之前进行数据备份，特别是没有 Root 的用户，由于签名不同，会需要删除原版 Via\n"
+                    + "• 修改包名和版本可能会导致某些未知问题，由于技术不够成熟，若确实需要修改，请您在安装后使用第三方修改器进行修改\n"
+                    + "• 应选择合适的网络源和网络环境，保证资源下载过程不被中断\n"
+                    + "• Via 安装包国内版来自 Via 官网，国外版来自 Google Play Store ，均通过正规途径获得\n"
+                    + "• 修改版 Via 仅替换关于颜色和外观的资源，不进行任何其他修改\n"
+                    + "• 该功能还在研发中，在某些设备上可能不够稳定，导致 Via 闪退，模块也可能因为权限问题，不能正确处理文件\n"
+                    + "• 由于资源文件存储在云端，为了避免资源浪费，我们不会保留旧版资源，故如果您使用旧版本的 BetterVia 或 Via"
+                    + " ，「莫奈时刻」功能中所输出的安装包也应是最新版本的 Via");
         addLocalizedString(
                 "monet_notes_content",
                 "zh-TW",
                 "•「莫奈取色」功能僅適用於 Android 12 及以上裝置，運行美化版軟體的設備必須滿足此需求\n"
-                        + "• 強烈建議啟用此功能前進行資料備份，特別是未取得 Root 權限的用戶，因簽名差異需刪除原版 Via\n"
-                        + "• 修改套件名稱與版本可能引發未知問題，因技術尚未成熟，若確需修改，建議安裝後使用第三方修改工具進行調整\n"
-                        + "• 請選擇合適的網路來源與連線環境，確保資源下載過程不中斷\n"
-                        + "• Via 安裝包國內版取自 Via 官網，國際版取自 Google Play Store ，均透過正規管道取得\n"
-                        + "• 修改版 Via 僅替換關於顏色和外觀的資源，不進行任何其他修改\n"
-                        + "• 此功能仍在研發階段，部分裝置可能出現不穩定狀況導致 Via 閃退，模組亦可能因權限問題無法正確處理檔案\n"
-                        + "• 由於資源檔案儲存在雲端，為避免資源浪費，我們不會保留舊版資源。因此，若您使用舊版本的 BetterVia 或 Via"
-                        + " ，在「莫奈時刻」功能中輸出的安裝包也應為最新版本的 Via");
+                    + "• 強烈建議啟用此功能前進行資料備份，特別是未取得 Root 權限的用戶，因簽名差異需刪除原版 Via\n"
+                    + "• 修改套件名稱與版本可能引發未知問題，因技術尚未成熟，若確需修改，建議安裝後使用第三方修改工具進行調整\n"
+                    + "• 請選擇合適的網路來源與連線環境，確保資源下載過程不中斷\n"
+                    + "• Via 安裝包國內版取自 Via 官網，國際版取自 Google Play Store ，均透過正規管道取得\n"
+                    + "• 修改版 Via 僅替換關於顏色和外觀的資源，不進行任何其他修改\n"
+                    + "• 此功能仍在研發階段，部分裝置可能出現不穩定狀況導致 Via 閃退，模組亦可能因權限問題無法正確處理檔案\n"
+                    + "• 由於資源檔案儲存在雲端，為避免資源浪費，我們不會保留舊版資源。因此，若您使用舊版本的 BetterVia 或 Via"
+                    + " ，在「莫奈時刻」功能中輸出的安裝包也應為最新版本的 Via");
         addLocalizedString(
                 "monet_notes_content",
                 "en",
@@ -2980,22 +3173,22 @@ public class LocalizedStringProvider {
                 "privacy_lock_notes_content",
                 "zh-CN",
                 "• 请牢记您的密码，忘记密码将无法找回\n"
-                        + "• 隐私锁功能不会加密您的 Via 数据，仅在打开页面时进行遮罩防护\n"
-                        + "• 密码和配置以加密形式存储，不能轻易被删除或修改\n"
-                        + "• 由于工作形式本身的限制，我们无法百分之百保证您的信息安全\n"
-                        + "• 打开隐私锁后，所有相关配置修改都需要输入密码验证\n"
-                        + "• 我们会自动监测密码和相关信息，若有修改痕迹将会及时提醒您\n"
-                        + "• 建议您每隔一段时间修改密码");
+                    + "• 隐私锁功能不会加密您的 Via 数据，仅在打开页面时进行遮罩防护\n"
+                    + "• 密码和配置以加密形式存储，不能轻易被删除或修改\n"
+                    + "• 由于工作形式本身的限制，我们无法百分之百保证您的信息安全\n"
+                    + "• 打开隐私锁后，所有相关配置修改都需要输入密码验证\n"
+                    + "• 我们会自动监测密码和相关信息，若有修改痕迹将会及时提醒您\n"
+                    + "• 建议您每隔一段时间修改密码");
         addLocalizedString(
                 "privacy_lock_notes_content",
                 "zh-TW",
                 "• 請牢記您的密碼，忘記密碼將無法找回\n"
-                        + "• 隱私鎖功能不會加密您的 Via 資料，僅在打開頁面時進行遮罩防護\n"
-                        + "• 密碼和配置以加密形式儲存，不能輕易被刪除或修改\n"
-                        + "• 由於工作形式本身的限制，我們無法百分之百保證您的資訊安全\n"
-                        + "• 打開隱私鎖後，所有相關配置修改都需要輸入密碼驗證\n"
-                        + "• 我們會自動監測密碼和相關資訊，若有修改痕跡將會及時提醒您\n"
-                        + "• 建議您每隔一段時間修改密碼");
+                    + "• 隱私鎖功能不會加密您的 Via 資料，僅在打開頁面時進行遮罩防護\n"
+                    + "• 密碼和配置以加密形式儲存，不能輕易被刪除或修改\n"
+                    + "• 由於工作形式本身的限制，我們無法百分之百保證您的資訊安全\n"
+                    + "• 打開隱私鎖後，所有相關配置修改都需要輸入密碼驗證\n"
+                    + "• 我們會自動監測密碼和相關資訊，若有修改痕跡將會及時提醒您\n"
+                    + "• 建議您每隔一段時間修改密碼");
         addLocalizedString(
                 "privacy_lock_notes_content",
                 "en",
@@ -3073,7 +3266,7 @@ public class LocalizedStringProvider {
                 "privacy_lock_apply_comprehensive_hint",
                 "en",
                 "When viewing the comprehensive interface of bookmarks, history, and offline pages,"
-                        + " password lock must be opened to continue viewing");
+                    + " password lock must be opened to continue viewing");
 
         addLocalizedString("privacy_lock_password_type", "zh-CN", "密码类型");
         addLocalizedString("privacy_lock_password_type", "zh-TW", "密碼類型");
@@ -3154,20 +3347,20 @@ public class LocalizedStringProvider {
                 "user_sandbox_notes_content",
                 "zh-CN",
                 "• 沙箱数据与主空间数据完全隔离，相当于创建一个全新的浏览用户\n"
-                        + "• 下载记录隐身即隐藏下载文件记录，网页缓存隐身即隐藏网页缓存、Cookie 等文件\n"
-                        + "• 数据保存在本地，无任何安全隐患\n"
-                        + "• 沙箱仅保护指定的数据类型，其他数据不受影响\n"
-                        + "• 关闭该功能数据会自动恢复，如果出现任何问题，可以尝试使用强制恢复功能\n"
-                        + "• 建议和 Via 隐身模式、模块超级隐身等功能同时使用");
+                    + "• 下载记录隐身即隐藏下载文件记录，网页缓存隐身即隐藏网页缓存、Cookie 等文件\n"
+                    + "• 数据保存在本地，无任何安全隐患\n"
+                    + "• 沙箱仅保护指定的数据类型，其他数据不受影响\n"
+                    + "• 关闭该功能数据会自动恢复，如果出现任何问题，可以尝试使用强制恢复功能\n"
+                    + "• 建议和 Via 隐身模式、模块超级隐身等功能同时使用");
         addLocalizedString(
                 "user_sandbox_notes_content",
                 "zh-TW",
                 "• 沙箱資料與主空間資料完全隔離，相當於建立一個全新的瀏覽使用者\n"
-                        + "• 下載記錄隱身即隱藏下載檔案記錄，網頁快取隱身即隱藏網頁快取、Cookie 等檔案\n"
-                        + "• 資料儲存於本地端，無任何安全隱患\n"
-                        + "• 沙箱僅保護指定的資料類型，其他資料不受影響\n"
-                        + "• 關閉此功能後，資料將自動恢復；若出現任何問題，可嘗試使用強制恢復功能\n"
-                        + "• 建議與 Via 隱身模式、模組超級隱身等功能同時使用");
+                    + "• 下載記錄隱身即隱藏下載檔案記錄，網頁快取隱身即隱藏網頁快取、Cookie 等檔案\n"
+                    + "• 資料儲存於本地端，無任何安全隱患\n"
+                    + "• 沙箱僅保護指定的資料類型，其他資料不受影響\n"
+                    + "• 關閉此功能後，資料將自動恢復；若出現任何問題，可嘗試使用強制恢復功能\n"
+                    + "• 建議與 Via 隱身模式、模組超級隱身等功能同時使用");
         addLocalizedString(
                 "user_sandbox_notes_content",
                 "en",
@@ -3334,14 +3527,14 @@ public class LocalizedStringProvider {
                 "online_preview_notes_content",
                 "zh-CN",
                 "• 在线预览服务由第三方云端服务提供，无法保障可靠性，如果您的文件涉及隐私、保密等安全性级别较高的信息，请勿使用此服务，使用此服务所产生的风险需您自行承担\n"
-                        + "• 在线预览支持 kkFileView、BaseMetas 双预览源，若存在不稳定，请换源使用\n"
-                        + "• 由于线上预览局限性，可能有某些文件无法成功预览，敬请谅解");
+                    + "• 在线预览支持 kkFileView、BaseMetas 双预览源，若存在不稳定，请换源使用\n"
+                    + "• 由于线上预览局限性，可能有某些文件无法成功预览，敬请谅解");
         addLocalizedString(
                 "online_preview_notes_content",
                 "zh-TW",
                 "• 線上預覽服務由第三方雲端服務提供，無法保證其可靠性；若您的檔案涉及隱私、機密等安全性等級較高的資訊，請勿使用此服務，使用此服務所產生的風險需由您自行承擔\n"
-                        + "• 線上預覽支援 kkFileView、BaseMetas 雙預覽來源，若遇運作不穩定情況，請切換來源使用\n"
-                        + "• 由於線上預覽的限制，部分檔案可能無法成功預覽，敬請見諒");
+                    + "• 線上預覽支援 kkFileView、BaseMetas 雙預覽來源，若遇運作不穩定情況，請切換來源使用\n"
+                    + "• 由於線上預覽的限制，部分檔案可能無法成功預覽，敬請見諒");
         addLocalizedString(
                 "online_preview_notes_content",
                 "en",

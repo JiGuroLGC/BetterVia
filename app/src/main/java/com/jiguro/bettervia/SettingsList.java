@@ -41,6 +41,7 @@ public class SettingsList extends FrameLayout {
     private static final int TYPE_RADIO = 3;
     private static final int TYPE_CUSTOM = 4;
     private static final int TYPE_CHECK = 5;
+    private static final int TYPE_SLIDER = 6;
 
     private static final int THUMB_DEFAULT_COLOR = 0xFF808080;
 
@@ -319,6 +320,52 @@ public class SettingsList extends FrameLayout {
         adapter.notifyItemInserted(items.size() - 1);
     }
 
+    public int addSliderItem(
+            String titleKey,
+            String hintKey,
+            int min,
+            int max,
+            int step,
+            int value,
+            String suffix,
+            ViaSliderRow.OnSliderChangeListener listener) {
+        return addSliderItem(titleKey, hintKey, min, max, step, value, suffix, listener, null);
+    }
+
+    public int addSliderItem(
+            String titleKey,
+            String hintKey,
+            int min,
+            int max,
+            int step,
+            int value,
+            String suffix,
+            ViaSliderRow.OnSliderChangeListener listener,
+            ViaSliderRow.ValueFormatter formatter) {
+        Item item = new Item(TYPE_SLIDER);
+        item.titleKey = titleKey;
+        item.subtitleKey = hintKey;
+        item.sliderMin = min;
+        item.sliderMax = max;
+        item.sliderStep = step > 0 ? step : 1;
+        item.sliderValue = value;
+        item.sliderSuffix = suffix;
+        item.sliderListener = listener;
+        item.sliderFormatter = formatter;
+        items.add(item);
+        adapter.notifyItemInserted(items.size() - 1);
+        maybeHighlight(titleKey, items.size() - 1);
+        return items.size() - 1;
+    }
+
+    public void updateSlider(int index, int value) {
+        if (index < 0 || index >= items.size()) {
+            return;
+        }
+        items.get(index).sliderValue = value;
+        adapter.notifyItemChanged(index);
+    }
+
     public void addCustom(
             View view, int marginLeftDp, int marginTopDp, int marginRightDp, int marginBottomDp) {
         Item item = new Item(TYPE_CUSTOM);
@@ -464,6 +511,13 @@ public class SettingsList extends FrameLayout {
         Runnable onSelect;
         boolean recommend;
         boolean keepRipple;
+        int sliderMin;
+        int sliderMax = 100;
+        int sliderStep = 1;
+        int sliderValue;
+        String sliderSuffix;
+        ViaSliderRow.OnSliderChangeListener sliderListener;
+        ViaSliderRow.ValueFormatter sliderFormatter;
         View customView;
         int customMarginLeft;
         int customMarginTop;
@@ -492,6 +546,8 @@ public class SettingsList extends FrameLayout {
                     return wrap(createRadioRow());
                 case TYPE_CHECK:
                     return wrap(createCheckRow());
+                case TYPE_SLIDER:
+                    return wrap(createSliderRow());
                 case TYPE_CUSTOM:
                 default:
                     return wrap(createCustomRow());
@@ -525,6 +581,9 @@ public class SettingsList extends FrameLayout {
                     break;
                 case TYPE_CHECK:
                     bindSwitchRow(holder, item);
+                    break;
+                case TYPE_SLIDER:
+                    bindSliderRow(holder, item);
                     break;
                 case TYPE_CUSTOM:
                     bindCustomRow(holder, item);
@@ -623,6 +682,10 @@ public class SettingsList extends FrameLayout {
             radioParams.setMarginStart(dp(context, 16));
             item.addView(radio, radioParams);
             return item;
+        }
+
+        private View createSliderRow() {
+            return new ViaSliderRow(context);
         }
 
         private View createCustomRow() {
@@ -796,6 +859,35 @@ public class SettingsList extends FrameLayout {
                 anim.start();
             } catch (Throwable t) {
             }
+        }
+
+        private void bindSliderRow(ViewHolder holder, final Item item) {
+            final ViaSliderRow row = (ViaSliderRow) holder.itemView;
+            LocalizedStringProvider i18n = LocalizedStringProvider.getInstance();
+            row.setTitle(i18n.get(context, item.titleKey));
+            row.setHint(item.subtitleKey == null ? null : i18n.get(context, item.subtitleKey));
+            row.applyThemeColors();
+            row.setValueFormatter(item.sliderFormatter);
+            row.configure(item.sliderMin, item.sliderMax, item.sliderStep, item.sliderValue);
+            row.setSuffix(item.sliderSuffix);
+            row.setOnSliderChangeListener(
+                    new ViaSliderRow.OnSliderChangeListener() {
+                        @Override
+                        public void onSliderChanged(int value) {
+                            item.sliderValue = value;
+                            if (item.sliderListener != null) {
+                                item.sliderListener.onSliderChanged(value);
+                            }
+                        }
+
+                        @Override
+                        public void onSliderCommitted(int value) {
+                            item.sliderValue = value;
+                            if (item.sliderListener != null) {
+                                item.sliderListener.onSliderCommitted(value);
+                            }
+                        }
+                    });
         }
 
         private void bindCustomRow(ViewHolder holder, Item item) {
