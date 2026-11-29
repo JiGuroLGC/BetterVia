@@ -1,9 +1,9 @@
 {
-  "versionName": "2.3.0",
+  "versionName": "2.4.0",
   "updateLog": {
-    "en": "1. Added native support for Via version 7.4.1\n2. Added list search functionality\n3. Added scheduled refresh functionality\n4. Added a feature where the long-press menu always expands downward\n5. Added an information screen\n6. Expanded the scope for removing whitelist restrictions\n7. Rewrote the Cookie Manager to significantly improve performance\n8. Rewrote code for various features to reduce stuttering and frame drops\n9. Updated some interfaces to match the new UI\n10. Added support for searching settings in the latest version of Via\n11. Optimized page animation adaptation\n12. Fixed several issues",
-    "zh-CN": "1. 添加 Via 7.4.1 版本本地支持\n2. 新增列表搜索功能\n3. 新增定时刷新功能\n4. 新增长按菜单始终向下展开功能\n5. 新增信息界面\n6. 拓宽解除白名单限制工作面\n7. 重构 Cookie 管理器，大幅提高性能\n8. 重构多种功能代码，降低卡顿掉帧\n9. 一些界面适配新 UI\n10. 支持接入 Via 最新版设置项搜索\n11. 优化页面动画适配\n12. 修复了数个问题",
-    "zh-TW": "1. 加入 Via 7.4.1 版本本地支援\n2. 新增列表搜尋功能\n3. 新增定時重新整理功能\n4. 新增長按選單始終向下展開功能\n5. 新增資訊介面\n6. 擴展解除白名單限制的適用範圍\n7. 重構 Cookie 管理器，大幅提高效能\n8. 重構多種功能程式碼，降低卡頓掉幀\n9. 部分介面適配新 UI\n10. 支援接入 Via 最新版設定項搜尋\n11. 最佳化頁面動畫適配\n12. 修復了數個問題"
+    "en": "1. Added native support for Via version 7.5.0\n2. Added a modern floating feature\n3. Adapted to the new theme application logic\n4. Optimized certain parts of the code structure\n5. Fixed several issues\n6. Enhanced the user experience",
+    "zh-CN": "1. 添加 Via 7.5.0 版本本地支持\n2. 新增现代悬浮功能\n3. 适配新版主题应用逻辑\n4. 优化了部分代码结构\n5. 修复了数个问题\n6. 增强用户使用体验",
+    "zh-TW": "1. 加入 Via 7.5.0 版本本地支援\n2. 新增現代懸浮功能\n3. 適配新版主題應用邏輯\n4. 最佳化部分程式碼結構\n5. 修復了數個問題\n6. 增強使用者使用體驗"
   },
-  "apkUrl": "https://cdn.jsdelivr.net/gh/JiGuroLGC/CDN@2.0.2/Releases/BetterVia_2.3.0.apk"
+  "apkUrl": "https://cdn.jsdelivr.net/gh/JiGuroLGC/CDN@2.0.3/Releases/BetterVia_2.4.0.apk"
 }
