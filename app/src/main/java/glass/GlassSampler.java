@@ -6,7 +6,7 @@ import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
 
-import com.jiguro.bettervia.Hook;
+import utils.LogUtils;
 
 final class GlassSampler implements GlassRenderer {
 
@@ -69,7 +69,7 @@ final class GlassSampler implements GlassRenderer {
             canvas.restore();
             if (!logged) {
                 logged = true;
-                Hook.bvLog(
+                LogUtils.log(
                         "[BetterVia][Glass] 采样已生效: "
                                 + width
                                 + "x"

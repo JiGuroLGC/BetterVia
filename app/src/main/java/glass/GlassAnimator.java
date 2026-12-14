@@ -9,7 +9,7 @@ import android.view.ViewParent;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 
-import com.jiguro.bettervia.Hook;
+import utils.LogUtils;
 
 final class GlassAnimator {
 
@@ -79,7 +79,7 @@ final class GlassAnimator {
                         spec.inMs,
                         new DecelerateInterpolator());
         start(card, anim);
-        Hook.bvLog(
+        LogUtils.log(
                 TAG
                         + " 卡片入场: w="
                         + card.getWidth()

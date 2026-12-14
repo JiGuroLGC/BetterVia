@@ -36,6 +36,15 @@ public final class GlassBar extends FrameLayout {
 
     public void setSurfaceColor(int color) {
         surface.setSurfaceColor(color);
+        if (Color.alpha(color) == 0) {
+            setElevation(0f);
+        } else if (outlineSize >= 0) {
+            setElevation(outlineSize);
+        }
+    }
+
+    private boolean surfaceTransparent() {
+        return Color.alpha(surface.getSurfaceColor()) == 0;
     }
 
     public void setShape(float radiusPx, float curvature) {
@@ -62,6 +71,10 @@ public final class GlassBar extends FrameLayout {
         }
         outlineSize = sizePx;
         outlineDensity = density;
+        if (surfaceTransparent()) {
+            setElevation(0f);
+            return;
+        }
         setElevation(sizePx);
         if (Build.VERSION.SDK_INT < 28) {
             return;
@@ -103,6 +116,9 @@ public final class GlassBar extends FrameLayout {
         if (Build.VERSION.SDK_INT < 28 || blurRadius <= 0 || blurDensity <= 0 || alpha <= 0f) {
             return;
         }
+        if (android.graphics.Color.alpha(surface.getSurfaceColor()) == 0) {
+            return;
+        }
         if (getWidth() <= 0 || getHeight() <= 0) {
             postInvalidateOnAnimation();
             return;
@@ -132,7 +148,11 @@ public final class GlassBar extends FrameLayout {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        int save = canvas.save();
+        surface.setBounds(0, 0, getWidth(), getHeight());
+        canvas.clipPath(surface.getPath());
         super.dispatchDraw(canvas);
+        canvas.restoreToCount(save);
         if (rim.draw(canvas, getWidth(), getHeight(), SystemClock.uptimeMillis())) {
             postInvalidateOnAnimation();
         }

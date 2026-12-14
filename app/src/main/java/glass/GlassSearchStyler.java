@@ -9,12 +9,13 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
-import com.jiguro.bettervia.Hook;
-import com.jiguro.bettervia.ViaClassMapping;
-import com.jiguro.bettervia.ViaClassMapping.ClassMethodKey;
-
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
+
+import mapping.ViaClassMapping;
+import mapping.ViaClassMapping.ClassMethodKey;
+
+import utils.LogUtils;
 
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
@@ -31,6 +32,7 @@ public final class GlassSearchStyler {
             new WeakHashMap<View, GlassSearchHost>();
     private static WeakReference<GlassSearchHost> sActiveHost;
     private static boolean sCloseHookInstalled;
+    private static XC_MethodHook.Unhook sCloseHook;
 
     private GlassSearchStyler() {}
 
@@ -45,7 +47,7 @@ public final class GlassSearchStyler {
                 || className.length() == 0
                 || methodName == null
                 || methodName.length() == 0) {
-            Hook.bvLog(TAG + " 搜索页映射为空，跳过");
+            LogUtils.log(TAG + " 搜索页映射为空，跳过");
             return;
         }
         try {
@@ -63,15 +65,23 @@ public final class GlassSearchStyler {
                                     style(app, (ViewGroup) param.args[0]);
                                 }
                             } catch (Throwable t) {
-                                Hook.bvLog(TAG + " 搜索栏样式失败: " + t);
+                                LogUtils.log(TAG + " 搜索栏样式失败: " + t);
                             }
                         }
                     });
-            installCloseHook();
+            syncCloseHook(app);
             sInstalled = true;
-            Hook.bvLog(TAG + " 搜索栏已接管: " + className + "#" + methodName);
+            LogUtils.log(TAG + " 搜索栏已接管: " + className + "#" + methodName);
         } catch (Throwable t) {
-            Hook.bvLog(TAG + " 搜索栏 Hook 失败: " + t);
+            LogUtils.log(TAG + " 搜索栏 Hook 失败: " + t);
+        }
+    }
+
+    static void syncCloseHook(Context ctx) {
+        if (GlassPrefs.isEnabled(ctx)) {
+            installCloseHook();
+        } else {
+            uninstallCloseHook();
         }
     }
 
@@ -80,34 +90,46 @@ public final class GlassSearchStyler {
             return;
         }
         try {
-            XposedHelpers.findAndHookMethod(
-                    ViewGroup.class,
-                    "removeView",
-                    View.class,
-                    new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            if (sRoots.isEmpty()) {
-                                return;
-                            }
-                            GlassSearchHost host;
-                            synchronized (sRoots) {
-                                host = sRoots.remove(param.args[0]);
-                            }
-                            if (host == null) {
-                                return;
-                            }
-                            try {
-                                host.startExitBeforeClose();
-                            } catch (Throwable t) {
-                                Hook.bvLog(TAG + " 搜索收回失败: " + t);
-                            }
-                        }
-                    });
+            sCloseHook =
+                    XposedHelpers.findAndHookMethod(
+                            ViewGroup.class,
+                            "removeView",
+                            View.class,
+                            new XC_MethodHook() {
+                                @Override
+                                protected void beforeHookedMethod(MethodHookParam param) {
+                                    if (sRoots.isEmpty()) {
+                                        return;
+                                    }
+                                    GlassSearchHost host;
+                                    synchronized (sRoots) {
+                                        host = sRoots.remove(param.args[0]);
+                                    }
+                                    if (host == null) {
+                                        return;
+                                    }
+                                    try {
+                                        host.startExitBeforeClose();
+                                    } catch (Throwable t) {
+                                        LogUtils.log(TAG + " 搜索收回失败: " + t);
+                                    }
+                                }
+                            });
             sCloseHookInstalled = true;
         } catch (Throwable t) {
-            Hook.bvLog(TAG + " 搜索收回 Hook 失败: " + t);
+            LogUtils.log(TAG + " 搜索收回 Hook 失败: " + t);
         }
+    }
+
+    private static void uninstallCloseHook() {
+        if (sCloseHook != null) {
+            try {
+                sCloseHook.unhook();
+            } catch (Throwable ignored) {
+            }
+            sCloseHook = null;
+        }
+        sCloseHookInstalled = false;
     }
 
     private static void style(Context app, ViewGroup root) {
@@ -128,7 +150,7 @@ public final class GlassSearchStyler {
         View row = findRow(root);
         View list = findRecycler(root, 4);
         if (row == null || list == null || isInside(list, row)) {
-            Hook.bvLog(TAG + " 搜索页结构不符，跳过: row=" + typeOf(row) + " list=" + typeOf(list));
+            LogUtils.log(TAG + " 搜索页结构不符，跳过: row=" + typeOf(row) + " list=" + typeOf(list));
             return;
         }
         Context ctx = row.getContext();
@@ -217,7 +239,7 @@ public final class GlassSearchStyler {
                 new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT));
-        Hook.bvLog(TAG + " 搜索栏已卡片化: row=" + typeOf(row) + " list=" + typeOf(list));
+        LogUtils.log(TAG + " 搜索栏已卡片化: row=" + typeOf(row) + " list=" + typeOf(list));
     }
 
     private static View findRow(ViewGroup root) {

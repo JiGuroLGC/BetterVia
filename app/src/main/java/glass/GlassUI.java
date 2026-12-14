@@ -5,12 +5,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ProgressBar;
 
-import com.jiguro.bettervia.Hook;
-import com.jiguro.bettervia.ViaClassMapping;
-import com.jiguro.bettervia.ViaClassMapping.ClassMethodKey;
-
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
+
+import mapping.ViaClassMapping;
+import mapping.ViaClassMapping.ClassMethodKey;
+
+import utils.LogUtils;
 
 import java.lang.ref.WeakReference;
 import java.util.Iterator;
@@ -49,14 +50,14 @@ public final class GlassUI {
                     || rootClass.length() == 0
                     || rebuild == null
                     || rebuild.length() == 0) {
-                Hook.bvLog(TAG + " 映射为空，跳过安装");
+                LogUtils.log(TAG + " 映射为空，跳过安装");
                 return;
             }
             Class<?> clazz;
             try {
                 clazz = XposedHelpers.findClass(rootClass, cl);
             } catch (Throwable t) {
-                Hook.bvLogVerbose(TAG + " 宿主无 " + rootClass + "，跳过");
+                LogUtils.verbose(TAG + " 宿主无 " + rootClass + "，跳过");
                 return;
             }
             sRootUnhook =
@@ -73,16 +74,16 @@ public final class GlassUI {
                                     try {
                                         onRoot((View) obj);
                                     } catch (Throwable t) {
-                                        Hook.bvLog(TAG + " 接管异常: " + t);
+                                        LogUtils.log(TAG + " 接管异常: " + t);
                                     }
                                 }
                             });
             sInstalled = true;
-            Hook.bvLog(TAG + " 已安装: " + rootClass + "#" + rebuild);
+            LogUtils.log(TAG + " 已安装: " + rootClass + "#" + rebuild);
         } catch (Throwable t) {
             sInstalled = false;
             sRootUnhook = null;
-            Hook.bvLog(TAG + " 安装失败: " + t);
+            LogUtils.log(TAG + " 安装失败: " + t);
         }
     }
 
@@ -90,9 +91,11 @@ public final class GlassUI {
         if (ctx == null) {
             return;
         }
+        GlassMenuStyler.syncDismissHook(ctx);
+        GlassSearchStyler.syncCloseHook(ctx);
         if (!GlassPrefs.isEnabled(ctx)) {
             detachAll();
-            Hook.bvLog(TAG + " 已关闭，还原外观");
+            LogUtils.log(TAG + " 已关闭，还原外观");
             return;
         }
         install(ctx);
@@ -114,7 +117,7 @@ public final class GlassUI {
             try {
                 sRootUnhook.unhook();
             } catch (Throwable t) {
-                Hook.bvLog(TAG + " 卸载失败: " + t);
+                LogUtils.log(TAG + " 卸载失败: " + t);
             }
             sRootUnhook = null;
         }
@@ -188,10 +191,10 @@ public final class GlassUI {
         ProgressBar progressBar =
                 progressView instanceof ProgressBar ? (ProgressBar) progressView : null;
         if (progressBar == null) {
-            Hook.bvLogVerbose(TAG + " 进度条字段缺失，加载进度线不可用");
+            LogUtils.verbose(TAG + " 进度条字段缺失，加载进度线不可用");
         }
         if (content == null || top == null || bottom == null) {
-            Hook.bvLog(TAG + " 关键字段缺失，跳过: top=" + typeOf(top) + ", bottom=" + typeOf(bottom));
+            LogUtils.log(TAG + " 关键字段缺失，跳过: top=" + typeOf(top) + ", bottom=" + typeOf(bottom));
             return;
         }
         sRoot = new WeakReference<View>(root);
@@ -209,9 +212,9 @@ public final class GlassUI {
         GlassBarStyler.State state =
                 GlassBarStyler.attach(root, top, bottom, windowBg, progressBar);
         if (state != null) {
-            Hook.bvLog(TAG + " 已接管工具条: top=" + typeOf(top) + ", bottom=" + typeOf(bottom));
+            LogUtils.log(TAG + " 已接管工具条: top=" + typeOf(top) + ", bottom=" + typeOf(bottom));
         } else {
-            Hook.bvLog(TAG + " 接管失败（布局结构不符）");
+            LogUtils.log(TAG + " 接管失败（布局结构不符）");
         }
     }
 
@@ -243,7 +246,7 @@ public final class GlassUI {
             Object value = XposedHelpers.getObjectField(root, name);
             return value instanceof View ? (View) value : null;
         } catch (Throwable t) {
-            Hook.bvLog(TAG + " 字段读取失败 " + name + ": " + t);
+            LogUtils.log(TAG + " 字段读取失败 " + name + ": " + t);
             return null;
         }
     }

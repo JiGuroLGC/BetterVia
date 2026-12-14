@@ -2,7 +2,9 @@ package glass;
 
 import android.content.Context;
 
-import com.jiguro.bettervia.Hook;
+import utils.PrefsUtils;
+
+import xposed.Hook;
 
 public final class GlassPrefs {
 
@@ -19,6 +21,8 @@ public final class GlassPrefs {
     public static final String KEY_GAP = "glass_gap";
 
     public static final String KEY_OPACITY = "glass_opacity";
+
+    public static final String KEY_FOLLOW_TRANSPARENT = "glass_follow_transparent";
 
     public static final String KEY_BLUR = "glass_blur";
 
@@ -66,36 +70,46 @@ public final class GlassPrefs {
     }
 
     public static boolean isEnabled(Context ctx) {
-        return Hook.getPrefBoolean(ctx, KEY_ENABLED, false);
+        return PrefsUtils.getPrefBoolean(ctx, KEY_ENABLED, false);
     }
 
     public static void setEnabled(Context ctx, boolean enabled) {
-        Hook.putPrefBoolean(ctx, KEY_ENABLED, enabled);
+        PrefsUtils.putPrefBoolean(ctx, KEY_ENABLED, enabled);
         sRevision++;
     }
 
     public static int radius(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_RADIUS, 40), 20, 48);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_RADIUS, 40), 20, 48);
     }
 
     public static int curve(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_CURVE, 0), 0, 100);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_CURVE, 0), 0, 100);
     }
 
     public static int side(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_SIDE, 16), 0, 40);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_SIDE, 16), 0, 40);
     }
 
     public static int top(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_TOP, 10), 0, 32);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_TOP, 10), 0, 32);
     }
 
     public static int gap(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_GAP, 14), 0, 64);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_GAP, 14), 0, 64);
     }
 
     public static int opacity(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_OPACITY, 100), 0, 100);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_OPACITY, 100), 0, 100);
+    }
+
+    public static boolean followTransparent(Context ctx) {
+        return PrefsUtils.getPrefBoolean(
+                ctx, KEY_FOLLOW_TRANSPARENT, Hook.isViaVersionAtLeast(20261210));
+    }
+
+    public static void setFollowTransparent(Context ctx, boolean enabled) {
+        PrefsUtils.putPrefBoolean(ctx, KEY_FOLLOW_TRANSPARENT, enabled);
+        sRevision++;
     }
 
     public static boolean samplingEnabled(Context ctx) {
@@ -103,131 +117,132 @@ public final class GlassPrefs {
     }
 
     public static void setSamplingEnabled(Context ctx, boolean enabled) {
-        Hook.putPrefBoolean(ctx, KEY_SAMPLING, enabled);
+        PrefsUtils.putPrefBoolean(ctx, KEY_SAMPLING, enabled);
         sRevision++;
     }
 
     public static int blur(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_BLUR, 20), 0, 64);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_BLUR, 20), 0, 64);
     }
 
     public static int shadowTopSize(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_SHADOW_TOP_SIZE, 40), 0, 80);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_SHADOW_TOP_SIZE, 40), 0, 80);
     }
 
     public static int shadowBottomSize(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_SHADOW_BOTTOM_SIZE, 60), 0, 80);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_SHADOW_BOTTOM_SIZE, 60), 0, 80);
     }
 
     public static int menuWidth(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_MENU_WIDTH, 0), 0, 600);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_MENU_WIDTH, 0), 0, 600);
     }
 
     public static int menuHeight(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_MENU_HEIGHT, 0), 0, 800);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_MENU_HEIGHT, 0), 0, 800);
     }
 
     public static int shadowTopDensity(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_SHADOW_TOP_DENSITY, 30), 0, 100);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_SHADOW_TOP_DENSITY, 30), 0, 100);
     }
 
     public static int shadowBottomDensity(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_SHADOW_BOTTOM_DENSITY, 30), 0, 100);
+        return GlassMetrics.clamp(
+                PrefsUtils.getPrefInt(ctx, KEY_SHADOW_BOTTOM_DENSITY, 30), 0, 100);
     }
 
     public static int topExtra(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_TOP_EXTRA, 4), 0, 24);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_TOP_EXTRA, 4), 0, 24);
     }
 
     public static int bottomExtra(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_BOTTOM_EXTRA, 0), 0, 24);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_BOTTOM_EXTRA, 0), 0, 24);
     }
 
     public static int searchHeight(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_SEARCH_HEIGHT, 72), 60, 120);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_SEARCH_HEIGHT, 72), 60, 120);
     }
 
     public static int menuAnimIn(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_MENU_ANIM_IN, 100), 0, 600);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_MENU_ANIM_IN, 100), 0, 600);
     }
 
     public static int menuAnimOut(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_MENU_ANIM_OUT, 100), 0, 600);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_MENU_ANIM_OUT, 100), 0, 600);
     }
 
     public static int menuAnimScale(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_MENU_ANIM_SCALE, 75), 50, 100);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_MENU_ANIM_SCALE, 75), 50, 100);
     }
 
     public static int menuAnimOffset(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_MENU_ANIM_OFFSET, 0), 0, 40);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_MENU_ANIM_OFFSET, 0), 0, 40);
     }
 
     public static int panelAnimIn(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_PANEL_ANIM_IN, 100), 0, 600);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_PANEL_ANIM_IN, 100), 0, 600);
     }
 
     public static int panelAnimOut(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_PANEL_ANIM_OUT, 100), 0, 600);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_PANEL_ANIM_OUT, 100), 0, 600);
     }
 
     public static int panelAnimScale(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_PANEL_ANIM_SCALE, 75), 50, 100);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_PANEL_ANIM_SCALE, 75), 50, 100);
     }
 
     public static int panelAnimOffset(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_PANEL_ANIM_OFFSET, 0), 0, 40);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_PANEL_ANIM_OFFSET, 0), 0, 40);
     }
 
     public static int searchAnimIn(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_SEARCH_ANIM_IN, 320), 0, 600);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_SEARCH_ANIM_IN, 320), 0, 600);
     }
 
     public static int searchAnimOut(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_SEARCH_ANIM_OUT, 420), 0, 600);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_SEARCH_ANIM_OUT, 420), 0, 600);
     }
 
     public static int searchAnimScale(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_SEARCH_ANIM_SCALE, 50), 50, 100);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_SEARCH_ANIM_SCALE, 50), 50, 100);
     }
 
     public static int searchAnimRise(Context ctx) {
-        return GlassMetrics.clamp(Hook.getPrefInt(ctx, KEY_SEARCH_ANIM_RISE, 100), 0, 100);
+        return GlassMetrics.clamp(PrefsUtils.getPrefInt(ctx, KEY_SEARCH_ANIM_RISE, 100), 0, 100);
     }
 
     public static void setInt(Context ctx, String key, int value) {
-        Hook.putPrefInt(ctx, key, value);
+        PrefsUtils.putPrefInt(ctx, key, value);
         sRevision++;
     }
 
     public static void resetAppearance(Context ctx) {
-        Hook.putPrefInt(ctx, KEY_OPACITY, 100);
-        Hook.putPrefInt(ctx, KEY_RADIUS, 40);
-        Hook.putPrefInt(ctx, KEY_CURVE, 0);
-        Hook.putPrefInt(ctx, KEY_SIDE, 16);
-        Hook.putPrefInt(ctx, KEY_TOP, 10);
-        Hook.putPrefInt(ctx, KEY_GAP, 14);
-        Hook.putPrefInt(ctx, KEY_TOP_EXTRA, 4);
-        Hook.putPrefInt(ctx, KEY_BOTTOM_EXTRA, 0);
-        Hook.putPrefInt(ctx, KEY_SEARCH_HEIGHT, 72);
-        Hook.putPrefInt(ctx, KEY_SHADOW_TOP_SIZE, 40);
-        Hook.putPrefInt(ctx, KEY_SHADOW_TOP_DENSITY, 30);
-        Hook.putPrefInt(ctx, KEY_SHADOW_BOTTOM_SIZE, 60);
-        Hook.putPrefInt(ctx, KEY_SHADOW_BOTTOM_DENSITY, 30);
-        Hook.putPrefInt(ctx, KEY_MENU_WIDTH, 0);
-        Hook.putPrefInt(ctx, KEY_MENU_HEIGHT, 0);
-        Hook.putPrefInt(ctx, KEY_MENU_ANIM_IN, 100);
-        Hook.putPrefInt(ctx, KEY_MENU_ANIM_OUT, 100);
-        Hook.putPrefInt(ctx, KEY_MENU_ANIM_SCALE, 75);
-        Hook.putPrefInt(ctx, KEY_MENU_ANIM_OFFSET, 0);
-        Hook.putPrefInt(ctx, KEY_PANEL_ANIM_IN, 100);
-        Hook.putPrefInt(ctx, KEY_PANEL_ANIM_OUT, 100);
-        Hook.putPrefInt(ctx, KEY_PANEL_ANIM_SCALE, 75);
-        Hook.putPrefInt(ctx, KEY_PANEL_ANIM_OFFSET, 0);
-        Hook.putPrefInt(ctx, KEY_SEARCH_ANIM_IN, 320);
-        Hook.putPrefInt(ctx, KEY_SEARCH_ANIM_OUT, 420);
-        Hook.putPrefInt(ctx, KEY_SEARCH_ANIM_SCALE, 50);
-        Hook.putPrefInt(ctx, KEY_SEARCH_ANIM_RISE, 100);
+        PrefsUtils.putPrefInt(ctx, KEY_OPACITY, 100);
+        PrefsUtils.putPrefInt(ctx, KEY_RADIUS, 40);
+        PrefsUtils.putPrefInt(ctx, KEY_CURVE, 0);
+        PrefsUtils.putPrefInt(ctx, KEY_SIDE, 16);
+        PrefsUtils.putPrefInt(ctx, KEY_TOP, 10);
+        PrefsUtils.putPrefInt(ctx, KEY_GAP, 14);
+        PrefsUtils.putPrefInt(ctx, KEY_TOP_EXTRA, 4);
+        PrefsUtils.putPrefInt(ctx, KEY_BOTTOM_EXTRA, 0);
+        PrefsUtils.putPrefInt(ctx, KEY_SEARCH_HEIGHT, 72);
+        PrefsUtils.putPrefInt(ctx, KEY_SHADOW_TOP_SIZE, 40);
+        PrefsUtils.putPrefInt(ctx, KEY_SHADOW_TOP_DENSITY, 30);
+        PrefsUtils.putPrefInt(ctx, KEY_SHADOW_BOTTOM_SIZE, 60);
+        PrefsUtils.putPrefInt(ctx, KEY_SHADOW_BOTTOM_DENSITY, 30);
+        PrefsUtils.putPrefInt(ctx, KEY_MENU_WIDTH, 0);
+        PrefsUtils.putPrefInt(ctx, KEY_MENU_HEIGHT, 0);
+        PrefsUtils.putPrefInt(ctx, KEY_MENU_ANIM_IN, 100);
+        PrefsUtils.putPrefInt(ctx, KEY_MENU_ANIM_OUT, 100);
+        PrefsUtils.putPrefInt(ctx, KEY_MENU_ANIM_SCALE, 75);
+        PrefsUtils.putPrefInt(ctx, KEY_MENU_ANIM_OFFSET, 0);
+        PrefsUtils.putPrefInt(ctx, KEY_PANEL_ANIM_IN, 100);
+        PrefsUtils.putPrefInt(ctx, KEY_PANEL_ANIM_OUT, 100);
+        PrefsUtils.putPrefInt(ctx, KEY_PANEL_ANIM_SCALE, 75);
+        PrefsUtils.putPrefInt(ctx, KEY_PANEL_ANIM_OFFSET, 0);
+        PrefsUtils.putPrefInt(ctx, KEY_SEARCH_ANIM_IN, 320);
+        PrefsUtils.putPrefInt(ctx, KEY_SEARCH_ANIM_OUT, 420);
+        PrefsUtils.putPrefInt(ctx, KEY_SEARCH_ANIM_SCALE, 50);
+        PrefsUtils.putPrefInt(ctx, KEY_SEARCH_ANIM_RISE, 100);
         sRevision++;
     }
 }

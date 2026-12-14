@@ -9,12 +9,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-import com.jiguro.bettervia.Hook;
-import com.jiguro.bettervia.ViaClassMapping;
-import com.jiguro.bettervia.ViaClassMapping.ClassMethodKey;
-
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
+
+import mapping.ViaClassMapping;
+import mapping.ViaClassMapping.ClassMethodKey;
+
+import utils.LogUtils;
 
 import java.util.WeakHashMap;
 
@@ -31,6 +32,53 @@ public final class GlassPanelStyler {
 
     private static final WeakHashMap<Object, PanelEntry> sEntries =
             new WeakHashMap<Object, PanelEntry>();
+
+    private static final WeakHashMap<View, Boolean> sContainers = new WeakHashMap<View, Boolean>();
+
+    static boolean hasVisiblePanel() {
+        synchronized (sContainers) {
+            java.util.Iterator<View> it = sContainers.keySet().iterator();
+            while (it.hasNext()) {
+                View container = it.next();
+                if (container == null) {
+                    it.remove();
+                } else if (container.isShown()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void trackPanelContainer(final ViewGroup container) {
+        synchronized (sContainers) {
+            sContainers.put(container, Boolean.TRUE);
+        }
+        container.addOnAttachStateChangeListener(
+                new View.OnAttachStateChangeListener() {
+                    @Override
+                    public void onViewAttachedToWindow(View v) {
+                        v.bringToFront();
+                        v.post(
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        container.bringToFront();
+                                    }
+                                });
+                    }
+
+                    @Override
+                    public void onViewDetachedFromWindow(View v) {}
+                });
+        container.post(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        container.bringToFront();
+                    }
+                });
+    }
 
     private static final class PanelEntry {
         final GlassBar card;
@@ -55,7 +103,7 @@ public final class GlassPanelStyler {
                 || className.length() == 0
                 || methodName == null
                 || methodName.length() == 0) {
-            Hook.bvLog(TAG + " 面板映射为空，跳过");
+            LogUtils.log(TAG + " 面板映射为空，跳过");
             return;
         }
         try {
@@ -71,18 +119,20 @@ public final class GlassPanelStyler {
                         protected void afterHookedMethod(MethodHookParam param) {
                             try {
                                 if (param.getResult() instanceof ViewGroup) {
-                                    style(app, (ViewGroup) param.getResult(), param.thisObject);
+                                    final ViewGroup container = (ViewGroup) param.getResult();
+                                    trackPanelContainer(container);
+                                    style(app, container, param.thisObject);
                                 }
                             } catch (Throwable t) {
-                                Hook.bvLog(TAG + " 面板样式失败: " + t);
+                                LogUtils.log(TAG + " 面板样式失败: " + t);
                             }
                         }
                     });
             installAnimatorHook(clazz, app);
             sInstalled = true;
-            Hook.bvLog(TAG + " 面板已接管: " + className + "#" + methodName);
+            LogUtils.log(TAG + " 面板已接管: " + className + "#" + methodName);
         } catch (Throwable t) {
-            Hook.bvLog(TAG + " 面板 Hook 失败: " + t);
+            LogUtils.log(TAG + " 面板 Hook 失败: " + t);
         }
     }
 
@@ -115,7 +165,7 @@ public final class GlassPanelStyler {
                                             entry.anchorTop,
                                             GlassAnimator.panelSpec(app),
                                             false);
-                            Hook.bvLog(
+                            LogUtils.log(
                                     TAG
                                             + " 面板收回动画: w="
                                             + entry.card.getWidth()
@@ -129,7 +179,7 @@ public final class GlassPanelStyler {
                         }
                     });
         } catch (Throwable t) {
-            Hook.bvLog(TAG + " 面板动画 Hook 失败: " + t);
+            LogUtils.log(TAG + " 面板动画 Hook 失败: " + t);
         }
     }
 
@@ -141,7 +191,7 @@ public final class GlassPanelStyler {
             return;
         }
         View panel = container.getChildAt(0);
-        Hook.bvLog(
+        LogUtils.log(
                 TAG
                         + " 面板检查: 子视图数="
                         + container.getChildCount()
@@ -219,8 +269,11 @@ public final class GlassPanelStyler {
                         ctx,
                         GlassMetrics.dp(ctx, GlassPrefs.radius(ctx)),
                         GlassPath.curvature(GlassPrefs.curve(ctx)));
+        boolean unify = GlassPrefs.followTransparent(ctx);
         card.setSurfaceColor(
-                GlassPalette.alpha(GlassPalette.surface(ctx), GlassPrefs.opacity(ctx)));
+                unify
+                        ? GlassPalette.surfaceOpaque(ctx)
+                        : GlassPalette.alpha(GlassPalette.surface(ctx), GlassPrefs.opacity(ctx)));
         card.setBlurShadow(
                 GlassMetrics.dp(ctx, GlassPrefs.shadowBottomSize(ctx)),
                 GlassPrefs.shadowBottomDensity(ctx));
@@ -228,7 +281,11 @@ public final class GlassPanelStyler {
         card.setPadding(inner, inner, inner, inner);
 
         container.removeView(panel);
-        panel.setBackground(null);
+        if (unify) {
+            panel.setBackgroundColor(GlassPalette.surfaceOpaque(ctx));
+        } else {
+            panel.setBackground(null);
+        }
         int childHeight =
                 heightPx > 0
                         ? FrameLayout.LayoutParams.MATCH_PARENT
@@ -279,7 +336,7 @@ public final class GlassPanelStyler {
                 new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT));
-        Hook.bvLog(TAG + " 面板已卡片化: w=" + widthPx + " h=" + heightPx + " top=" + panelTop);
+        LogUtils.log(TAG + " 面板已卡片化: w=" + widthPx + " h=" + heightPx + " top=" + panelTop);
     }
 
     private static void retryLater(

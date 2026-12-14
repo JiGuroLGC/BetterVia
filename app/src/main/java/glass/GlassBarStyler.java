@@ -1,5 +1,7 @@
 package glass;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,10 +11,12 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RelativeLayout;
 
-import com.jiguro.bettervia.Hook;
-
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
+
+import mapping.ViaClassMapping;
+
+import utils.LogUtils;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -21,10 +25,12 @@ import java.util.List;
 public final class GlassBarStyler {
 
     private static final int INNER_PADDING_DP = 6;
+    private static final int ENGINE_FADE_MIN_MS = 160;
 
     static final int TAG_STATE = 0x7F0F0001;
     private static volatile float sSearchProgress;
     private static final int TAG_COLUMN = 0x7F0F0005;
+    private static final String TAG = "[BetterVia][Glass]";
 
     public static final class State {
         final WeakReference<View> root;
@@ -53,6 +59,14 @@ public final class GlassBarStyler {
         int topPx;
         int gapPx;
         int opacity;
+        boolean followTransparent;
+        boolean topBgSeen;
+        boolean bottomBgSeen;
+        WeakReference<View> engineBar;
+        boolean engineRaised;
+        int engineSavedVisibility = -1;
+        float engineSavedAlpha = 1f;
+        boolean engineHiding;
         int topShadowPx;
         int bottomShadowPx;
         int topShadowDensity;
@@ -61,7 +75,8 @@ public final class GlassBarStyler {
         int bottomExtraPx;
         float curvature;
         int appliedShape = Integer.MIN_VALUE;
-        int appliedColor = Integer.MIN_VALUE;
+        int appliedColorTop = Integer.MIN_VALUE;
+        int appliedColorBottom = Integer.MIN_VALUE;
         int appliedTopShadow = Integer.MIN_VALUE;
         int appliedBottomShadow = Integer.MIN_VALUE;
         int appliedInk = Integer.MIN_VALUE;
@@ -156,7 +171,7 @@ public final class GlassBarStyler {
                 });
         root.setTag(TAG_STATE, state);
         sync(state);
-        Hook.bvLog(
+        LogUtils.log(
                 "[BetterVia][Glass] 已接管: 上 "
                         + childCount(topNative)
                         + " / 下 "
@@ -196,6 +211,12 @@ public final class GlassBarStyler {
         state.listener = null;
         restoreChildren(state, true);
         restoreChildren(state, false);
+        View engine = state.engineBar == null ? null : state.engineBar.get();
+        if (engine != null) {
+            restoreEngineVisibility(state, engine);
+            engine.setTranslationY(0f);
+        }
+        state.engineBar = null;
         if (parent != null) {
             try {
                 parent.removeView(state.topBar);
@@ -248,6 +269,7 @@ public final class GlassBarStyler {
         int inner = GlassMetrics.dp(ctx, INNER_PADDING_DP);
         applyBar(ctx, state, true, topNative, state.topBar, inner);
         applyBar(ctx, state, false, bottomNative, state.bottomBar, inner);
+        keepEngineBarAboveCard(state);
         int ink = GlassPalette.ink(ctx);
         if (state.appliedInk != ink) {
             state.appliedInk = ink;
@@ -273,6 +295,7 @@ public final class GlassBarStyler {
         state.topPx = GlassMetrics.dp(ctx, GlassPrefs.top(ctx));
         state.gapPx = GlassMetrics.dp(ctx, GlassPrefs.gap(ctx));
         state.opacity = GlassPrefs.opacity(ctx);
+        state.followTransparent = GlassPrefs.followTransparent(ctx);
         state.topShadowPx = GlassMetrics.dp(ctx, GlassPrefs.shadowTopSize(ctx));
         state.bottomShadowPx = GlassMetrics.dp(ctx, GlassPrefs.shadowBottomSize(ctx));
         state.topShadowDensity = GlassPrefs.shadowTopDensity(ctx);
@@ -282,25 +305,198 @@ public final class GlassBarStyler {
         state.curvature = GlassPath.curvature(GlassPrefs.curve(ctx));
     }
 
+    private static void keepEngineBarAboveCard(State state) {
+        View nativeBottom = state.bottomNative.get();
+        if (nativeBottom == null || state.bottomBar == null) {
+            return;
+        }
+        Context ctx = nativeBottom.getContext();
+        String className =
+                ViaClassMapping.getClassName(
+                        ViaClassMapping.ClassMethodKey.GLASS_SEARCH_ENGINE_BAR, ctx);
+        if (className == null || className.length() == 0) {
+            return;
+        }
+        View engine = state.engineBar == null ? null : state.engineBar.get();
+        if (engine == null) {
+            engine = findSiblingByClass(nativeBottom, className);
+            if (engine == null) {
+                return;
+            }
+            state.engineBar = new WeakReference<View>(engine);
+        }
+        if (GlassPanelStyler.hasVisiblePanel()) {
+            hideEngineForPanel(state, engine);
+            return;
+        }
+        restoreEngineVisibility(state, engine);
+        boolean shown =
+                engine.getVisibility() == View.VISIBLE
+                        && engine.isShown()
+                        && engine.getAlpha() > 0.01f
+                        && engine.getHeight() > 0;
+        if (!shown) {
+            if (state.engineRaised) {
+                state.engineRaised = false;
+                if (state.bottomBar != null) {
+                    state.bottomBar.bringToFront();
+                }
+            }
+            return;
+        }
+        if (!state.engineRaised) {
+            engine.bringToFront();
+            state.engineRaised = true;
+        }
+        int[] barLoc = new int[2];
+        int[] cardLoc = new int[2];
+        nativeBottom.getLocationOnScreen(barLoc);
+        state.bottomBar.getLocationOnScreen(cardLoc);
+        int overlap = barLoc[1] - cardLoc[1];
+        int gap = GlassMetrics.dp(ctx, 6);
+        engine.setTranslationY(overlap > 0 ? -(overlap + gap) : -gap);
+    }
+
+    private static void hideEngineForPanel(final State state, final View engine) {
+        if (state.engineSavedVisibility != -1) {
+            if (!state.engineHiding && engine.getVisibility() == View.VISIBLE) {
+                engine.setVisibility(View.INVISIBLE);
+            }
+            return;
+        }
+        boolean shown =
+                engine.getVisibility() == View.VISIBLE
+                        && engine.isShown()
+                        && engine.getAlpha() > 0.01f
+                        && engine.getHeight() > 0;
+        if (!shown) {
+            return;
+        }
+        state.engineSavedVisibility = engine.getVisibility();
+        state.engineSavedAlpha = engine.getAlpha();
+        int duration = engineFadeMs(engine, true);
+        if (duration <= 0) {
+            engine.setVisibility(View.INVISIBLE);
+            return;
+        }
+        state.engineHiding = true;
+        engine.animate().cancel();
+        engine.animate()
+                .alpha(0f)
+                .setDuration(duration)
+                .setListener(
+                        new AnimatorListenerAdapter() {
+                            @Override
+                            public void onAnimationEnd(Animator animation) {
+                                state.engineHiding = false;
+                                if (state.engineSavedVisibility != -1
+                                        && engine.getAlpha() <= 0.01f) {
+                                    engine.setVisibility(View.INVISIBLE);
+                                }
+                            }
+                        })
+                .start();
+    }
+
+    private static void restoreEngineVisibility(State state, final View engine) {
+        if (state.engineSavedVisibility == -1) {
+            return;
+        }
+        int saved = state.engineSavedVisibility;
+        float savedAlpha = state.engineSavedAlpha;
+        state.engineSavedVisibility = -1;
+        state.engineHiding = false;
+        engine.animate().cancel();
+        engine.setTranslationY(0f);
+        if (engine.getVisibility() == View.INVISIBLE) {
+            engine.setVisibility(saved);
+        }
+        if (engine.getAlpha() >= savedAlpha - 0.01f) {
+            return;
+        }
+        int duration = engineFadeMs(engine, false);
+        if (duration > 0 && saved == View.VISIBLE) {
+            engine.animate().alpha(savedAlpha).setDuration(duration).start();
+            return;
+        }
+        engine.setAlpha(savedAlpha);
+    }
+
+    private static int engineFadeMs(View engine, boolean hiding) {
+        Context ctx = engine.getContext();
+        if (ctx == null) {
+            return 0;
+        }
+        int base = hiding ? GlassPrefs.panelAnimIn(ctx) : GlassPrefs.panelAnimOut(ctx);
+        if (base <= 0) {
+            return 0;
+        }
+        return Math.max(base, ENGINE_FADE_MIN_MS);
+    }
+
+    private static View findSiblingByClass(View anchor, String className) {
+        ViewGroup parent =
+                anchor.getParent() instanceof ViewGroup ? (ViewGroup) anchor.getParent() : null;
+        for (int depth = 0; depth < 5 && parent != null; depth++) {
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View child = parent.getChildAt(i);
+                if (child != anchor && className.equals(child.getClass().getName())) {
+                    return child;
+                }
+            }
+            parent =
+                    parent.getParent() instanceof ViewGroup ? (ViewGroup) parent.getParent() : null;
+        }
+        return null;
+    }
+
     private static void applyBar(
             Context ctx, State state, boolean top, View nativeBar, GlassBar bar, int inner) {
-        if (nativeBar.getBackground() != null) {
+        android.graphics.drawable.Drawable nativeBg = nativeBar.getBackground();
+        boolean seen = top ? state.topBgSeen : state.bottomBgSeen;
+        if (!seen && nativeBg != null) {
+            if (top) {
+                state.topBgSeen = true;
+            } else {
+                state.bottomBgSeen = true;
+            }
+            LogUtils.log(
+                    TAG
+                            + " 条["
+                            + (top ? "上" : "下")
+                            + "] 原生背景="
+                            + (nativeBg.getClass().getSimpleName())
+                            + (nativeBg instanceof android.graphics.drawable.ColorDrawable
+                                    ? ("#"
+                                            + Integer.toHexString(
+                                                    ((android.graphics.drawable.ColorDrawable)
+                                                                    nativeBg)
+                                                            .getColor()))
+                                    : ""));
+        }
+        if (nativeBg != null) {
             nativeBar.setBackground(null);
         }
         int vertical = inner + (top ? state.topExtraPx : state.bottomExtraPx);
         if (bar.getPaddingTop() != vertical || bar.getPaddingLeft() != inner) {
             bar.setPadding(inner, vertical, inner, vertical);
         }
+        boolean unify = state.followTransparent;
+        int unifyColor = unify ? GlassPalette.surfaceOpaque(ctx) : 0;
         for (int i = 0; i < bar.getChildCount(); i++) {
             View childView = bar.getChildAt(i);
-            if (childView.getBackground() != null) {
+            if (unify) {
+                childView.setBackgroundColor(unifyColor);
+            } else if (childView.getBackground() != null) {
                 childView.setBackground(null);
             }
             if (childView.getTag(TAG_COLUMN) != null && childView instanceof ViewGroup) {
                 ViewGroup column = (ViewGroup) childView;
                 for (int j = 0; j < column.getChildCount(); j++) {
                     View row = column.getChildAt(j);
-                    if (row.getBackground() != null) {
+                    if (unify) {
+                        row.setBackgroundColor(unifyColor);
+                    } else if (row.getBackground() != null) {
                         row.setBackground(null);
                     }
                 }
@@ -312,11 +508,18 @@ public final class GlassBarStyler {
             state.topBar.setShape(state.radiusPx, state.curvature);
             state.bottomBar.setShape(state.radiusPx, state.curvature);
         }
-        int color = GlassPalette.alpha(GlassPalette.surface(ctx), state.opacity);
-        if (color != state.appliedColor) {
-            state.appliedColor = color;
-            state.topBar.setSurfaceColor(color);
-            state.bottomBar.setSurfaceColor(color);
+        int color =
+                state.followTransparent
+                        ? GlassPalette.surfaceOpaque(ctx)
+                        : GlassPalette.alpha(GlassPalette.surface(ctx), state.opacity);
+        if (top ? color != state.appliedColorTop : color != state.appliedColorBottom) {
+            if (top) {
+                state.appliedColorTop = color;
+                state.topBar.setSurfaceColor(color);
+            } else {
+                state.appliedColorBottom = color;
+                state.bottomBar.setSurfaceColor(color);
+            }
         }
         int shadowPx = top ? state.topShadowPx : state.bottomShadowPx;
         int shadowKey =
@@ -524,7 +727,7 @@ public final class GlassBarStyler {
             }
             group.removeAllViews();
             if (children.size() > 1) {
-                Hook.bvLog(
+                LogUtils.log(
                         "[BetterVia][Glass] "
                                 + (top ? "上" : "下")
                                 + "条含 "
@@ -554,10 +757,10 @@ public final class GlassBarStyler {
                                     ViewGroup.LayoutParams.WRAP_CONTENT));
                 }
             }
-            int ink = GlassPalette.ink(bar.getContext());
-            GlassPalette.tint(bar, ink, GlassPalette.hint(bar.getContext()));
+            Context barCtx = bar.getContext();
+            GlassPalette.tint(bar, GlassPalette.ink(barCtx), GlassPalette.hint(barCtx));
         } catch (Throwable t) {
-            Hook.bvLog("[BetterVia][Glass] 搬移失败: " + t);
+            LogUtils.log("[BetterVia][Glass] 搬移失败: " + t);
         }
     }
 
@@ -709,7 +912,7 @@ public final class GlassBarStyler {
                                 }
                             });
         } catch (Throwable t) {
-            Hook.bvLog("[BetterVia][Glass] 进度 hook 失败: " + t);
+            LogUtils.log("[BetterVia][Glass] 进度 hook 失败: " + t);
         }
         int max = bar.getMax();
         float ratio = max > 0 ? (float) bar.getProgress() / (float) max : 0f;

@@ -1,11 +1,11 @@
 package glass;
 
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
@@ -21,7 +21,8 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
-import com.jiguro.bettervia.Hook;
+import utils.ActivityUtils;
+import utils.LogUtils;
 
 import java.lang.ref.WeakReference;
 
@@ -156,7 +157,7 @@ final class GlassSearchHost extends FrameLayout {
         if (exiting || finished) {
             return;
         }
-        Activity activity = activityOf(getContext());
+        Activity activity = ActivityUtils.findActivity(getContext());
         if (activity == null || activity.isFinishing() || activity.isChangingConfigurations()) {
             GlassBarStyler.setSearchProgress(0f);
             return;
@@ -191,12 +192,12 @@ final class GlassSearchHost extends FrameLayout {
                     new FrameLayout.LayoutParams(
                             LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         } catch (Throwable t) {
-            Hook.bvLog("[BetterVia][Glass] 搜索收回接管失败: " + t);
+            LogUtils.log("[BetterVia][Glass] 搜索收回接管失败: " + t);
             exiting = false;
             GlassBarStyler.setSearchProgress(0f);
             return;
         }
-        Hook.bvLog(
+        LogUtils.log(
                 "[BetterVia][Glass] 搜索收回: card="
                         + card.getWidth()
                         + "x"
@@ -252,7 +253,7 @@ final class GlassSearchHost extends FrameLayout {
 
     private void syncShadow() {
         if (shadowLayer == null) {
-            Activity activity = activityOf(getContext());
+            Activity activity = ActivityUtils.findActivity(getContext());
             if (activity == null) {
                 return;
             }
@@ -290,7 +291,7 @@ final class GlassSearchHost extends FrameLayout {
     }
 
     private ViewGroup findOverlayParent() {
-        Activity activity = activityOf(getContext());
+        Activity activity = ActivityUtils.findActivity(getContext());
         if (activity == null || activity.isFinishing()) {
             return null;
         }
@@ -300,17 +301,6 @@ final class GlassSearchHost extends FrameLayout {
         }
         View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
         return decor instanceof ViewGroup ? (ViewGroup) decor : null;
-    }
-
-    private static Activity activityOf(Context ctx) {
-        Context cur = ctx;
-        while (cur instanceof ContextWrapper) {
-            if (cur instanceof Activity) {
-                return (Activity) cur;
-            }
-            cur = ((ContextWrapper) cur).getBaseContext();
-        }
-        return cur instanceof Activity ? (Activity) cur : null;
     }
 
     private void place(View view, float x, float y) {

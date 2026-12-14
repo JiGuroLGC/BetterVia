@@ -73,6 +73,9 @@ public final class GlassSurfaceDrawable extends Drawable {
 
     @Override
     public void draw(Canvas canvas) {
+        if (android.graphics.Color.alpha(color) == 0) {
+            return;
+        }
         canvas.drawPath(path, paint);
         canvas.drawPath(path, stroke);
     }

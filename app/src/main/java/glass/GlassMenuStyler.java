@@ -1,5 +1,6 @@
 package glass;
 
+
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
@@ -11,13 +12,14 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
-import com.jiguro.bettervia.Hook;
-import com.jiguro.bettervia.ViaClassMapping;
-import com.jiguro.bettervia.ViaClassMapping.ClassMethodKey;
-
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
+
+import mapping.ViaClassMapping;
+import mapping.ViaClassMapping.ClassMethodKey;
+
+import utils.LogUtils;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Member;
@@ -33,6 +35,7 @@ public final class GlassMenuStyler {
     private static boolean sInstalled;
     private static final WeakHashMap<Dialog, GlassCardHost> sHosts =
             new WeakHashMap<Dialog, GlassCardHost>();
+    private static XC_MethodHook.Unhook sDismissHook;
 
     private GlassMenuStyler() {}
 
@@ -48,7 +51,7 @@ public final class GlassMenuStyler {
                 || className.length() == 0
                 || methodName == null
                 || methodName.length() == 0) {
-            Hook.bvLog(TAG + " 菜单映射为空，跳过");
+            LogUtils.log(TAG + " 菜单映射为空，跳过");
             return;
         }
         try {
@@ -62,57 +65,79 @@ public final class GlassMenuStyler {
                             try {
                                 style(app, param.thisObject);
                             } catch (Throwable t) {
-                                Hook.bvLog(TAG + " 菜单样式失败: " + t);
+                                LogUtils.log(TAG + " 菜单样式失败: " + t);
                             }
                         }
                     });
-            installDismissHook();
+            syncDismissHook(app);
             sInstalled = true;
-            Hook.bvLog(TAG + " 菜单已接管: " + className + "#" + methodName);
+            LogUtils.log(TAG + " 菜单已接管: " + className + "#" + methodName);
         } catch (Throwable t) {
-            Hook.bvLog(TAG + " 菜单 Hook 失败: " + t);
+            LogUtils.log(TAG + " 菜单 Hook 失败: " + t);
+        }
+    }
+
+    static void syncDismissHook(Context ctx) {
+        if (GlassPrefs.isEnabled(ctx)) {
+            installDismissHook();
+        } else {
+            uninstallDismissHook();
         }
     }
 
     private static void installDismissHook() {
+        if (sDismissHook != null) {
+            return;
+        }
         try {
-            XposedHelpers.findAndHookMethod(
-                    Dialog.class,
-                    "dismiss",
-                    new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            final Dialog dialog = (Dialog) param.thisObject;
-                            final GlassCardHost host;
-                            synchronized (sHosts) {
-                                host = sHosts.remove(dialog);
-                            }
-                            if (host == null) {
-                                return;
-                            }
-                            final Member method = param.method;
-                            final Object[] args = param.args;
-                            param.setResult(null);
-                            host.animateOut(
-                                    new Runnable() {
-                                        @Override
-                                        public void run() {
-                                            try {
-                                                XposedBridge.invokeOriginalMethod(
-                                                        method, dialog, args);
-                                            } catch (Throwable t) {
-                                                Hook.bvLog(TAG + " 菜单关闭失败: " + t);
-                                                try {
-                                                    dialog.dismiss();
-                                                } catch (Throwable ignored) {
+            sDismissHook =
+                    XposedHelpers.findAndHookMethod(
+                            Dialog.class,
+                            "dismiss",
+                            new XC_MethodHook() {
+                                @Override
+                                protected void beforeHookedMethod(MethodHookParam param) {
+                                    final Dialog dialog = (Dialog) param.thisObject;
+                                    final GlassCardHost host;
+                                    synchronized (sHosts) {
+                                        host = sHosts.remove(dialog);
+                                    }
+                                    if (host == null) {
+                                        return;
+                                    }
+                                    final Member method = param.method;
+                                    final Object[] args = param.args;
+                                    param.setResult(null);
+                                    host.animateOut(
+                                            new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    try {
+                                                        XposedBridge.invokeOriginalMethod(
+                                                                method, dialog, args);
+                                                    } catch (Throwable t) {
+                                                        LogUtils.log(TAG + " 菜单关闭失败: " + t);
+                                                        try {
+                                                            dialog.dismiss();
+                                                        } catch (Throwable ignored) {
+                                                        }
+                                                    }
                                                 }
-                                            }
-                                        }
-                                    });
-                        }
-                    });
+                                            });
+                                }
+                            });
         } catch (Throwable t) {
-            Hook.bvLog(TAG + " 菜单收回 Hook 失败: " + t);
+            LogUtils.log(TAG + " 菜单收回 Hook 失败: " + t);
+        }
+    }
+
+    private static void uninstallDismissHook() {
+        if (sDismissHook != null) {
+            try {
+                sDismissHook.unhook();
+            } catch (Throwable ignored) {
+            }
+            sDismissHook = null;
         }
     }
 
@@ -130,6 +155,7 @@ public final class GlassMenuStyler {
         }
         View bar = GlassUI.menuAnchor();
         if (bar == null || bar.getWidth() <= 0) {
+            LogUtils.log(TAG + " 菜单跳过：锚点未就绪 bar=" + (bar == null ? "null" : bar.getWidth()));
             return;
         }
         boolean anchorTop = GlassUI.isTopBar(bar);
@@ -147,9 +173,11 @@ public final class GlassMenuStyler {
         }
         View menu = content.getChildAt(0);
         if (!(menu instanceof ViewGroup) || menu.getTag(TAG_HOST) != null) {
+            LogUtils.log(TAG + " 菜单跳过：内容不是容器 " + menu.getClass().getSimpleName());
             return;
         }
         if (!hasRecycler((ViewGroup) menu, 4)) {
+            LogUtils.log(TAG + " 菜单跳过：内容里没有列表 " + menu.getClass().getSimpleName());
             return;
         }
         Context ctx = menu.getContext();
@@ -247,7 +275,7 @@ public final class GlassMenuStyler {
         lp.y = 0;
         lp.windowAnimations = 0;
         window.setAttributes(lp);
-        Hook.bvLog(
+        LogUtils.log(
                 TAG
                         + " 菜单已卡片化: w="
                         + widthPx

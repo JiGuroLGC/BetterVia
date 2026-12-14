@@ -9,7 +9,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import com.jiguro.bettervia.ThemeColors;
+import utils.ColorUtils;
 
 public final class GlassPalette {
 
@@ -31,32 +31,33 @@ public final class GlassPalette {
         if (ctx == null) {
             return Color.WHITE;
         }
-        String theme = ThemeColors.getActualTheme(ctx);
-        if (ThemeColors.THEME_DARK.equals(theme)) {
-            return ThemeColors.DARK_ITEM_BG_COLOR;
+        String theme = ColorUtils.getActualTheme(ctx);
+        if (ColorUtils.THEME_DARK.equals(theme)) {
+            return ColorUtils.DARK_ITEM_BG_COLOR;
         }
-        if (ThemeColors.THEME_QINGXIA.equals(theme)) {
-            return ThemeColors.QINGXIA_ITEM_BG_COLOR;
+        if (ColorUtils.THEME_QINGXIA.equals(theme)) {
+            return ColorUtils.QINGXIA_ITEM_BG_COLOR;
         }
         return Color.WHITE;
     }
 
     public static int ink(Context ctx) {
-        return ctx == null ? 0xFF000000 : ThemeColors.getTextColor(ctx);
+        return ctx == null ? 0xFF000000 : ColorUtils.getTextColor(ctx);
     }
 
     public static int hint(Context ctx) {
-        return ctx == null ? 0xFF666666 : ThemeColors.getHintColor(ctx);
+        return ctx == null ? 0xFF666666 : ColorUtils.getHintColor(ctx);
     }
 
     public static void tint(View view, int inkColor, int hintColor) {
-        tint(view, inkColor, hintColor, 0);
+        tint(view, inkColor, hintColor, 0, false);
     }
 
-    private static void tint(View view, int inkColor, int hintColor, int depth) {
+    private static void tint(View view, int inkColor, int hintColor, int depth, boolean inList) {
         if (view == null || depth > MAX_TINT_DEPTH) {
             return;
         }
+        boolean list = inList || isRecyclerView(view);
         if (view instanceof TextView) {
             TextView text = (TextView) view;
             if (text.getTag(TAG_TEXT) == null) {
@@ -68,18 +69,29 @@ public final class GlassPalette {
             }
             text.setHintTextColor(hintColor);
         } else if (view instanceof ImageView) {
-            ImageView image = (ImageView) view;
-            if (image.getTag(TAG_FILTER) == null) {
-                image.setTag(TAG_FILTER, new OriginalFilter(image.getColorFilter()));
+            if (!list) {
+                ImageView image = (ImageView) view;
+                if (image.getTag(TAG_FILTER) == null) {
+                    image.setTag(TAG_FILTER, new OriginalFilter(image.getColorFilter()));
+                }
+                image.setColorFilter(inkColor, PorterDuff.Mode.SRC_IN);
             }
-            image.setColorFilter(inkColor, PorterDuff.Mode.SRC_IN);
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                tint(group.getChildAt(i), inkColor, hintColor, depth + 1);
+                tint(group.getChildAt(i), inkColor, hintColor, depth + 1, list);
             }
         }
+    }
+
+    private static boolean isRecyclerView(View view) {
+        for (Class<?> c = view.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            if (c.getName().contains("RecyclerView")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void clearTint(View view) {
@@ -121,6 +133,10 @@ public final class GlassPalette {
                 clearTint(group.getChildAt(i), depth + 1);
             }
         }
+    }
+
+    public static int surfaceOpaque(Context ctx) {
+        return surface(ctx) | 0xFF000000;
     }
 
     public static int alpha(int color, int percent) {

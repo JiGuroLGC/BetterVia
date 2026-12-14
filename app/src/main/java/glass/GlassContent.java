@@ -5,7 +5,7 @@ import android.graphics.Canvas;
 import android.os.Build;
 import android.widget.FrameLayout;
 
-import com.jiguro.bettervia.Hook;
+import utils.LogUtils;
 
 public final class GlassContent extends FrameLayout {
 
@@ -56,7 +56,7 @@ public final class GlassContent extends FrameLayout {
             }
         } catch (Throwable t) {
             failed = true;
-            Hook.bvLog("[BetterVia][Glass] 采样录制失败，已退回普通绘制: " + t);
+            LogUtils.log("[BetterVia][Glass] 采样录制失败，已退回普通绘制: " + t);
         }
         super.dispatchDraw(canvas);
     }
