@@ -1,10 +1,12 @@
 package glass;
 
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,6 +21,9 @@ import de.robv.android.xposed.XposedHelpers;
 import mapping.ViaClassMapping;
 import mapping.ViaClassMapping.ClassMethodKey;
 
+import ui.ViaSystemUi;
+
+import utils.ActivityUtils;
 import utils.LogUtils;
 
 import java.lang.reflect.Field;
@@ -153,12 +158,6 @@ public final class GlassMenuStyler {
         if (window == null) {
             return;
         }
-        View bar = GlassUI.menuAnchor();
-        if (bar == null || bar.getWidth() <= 0) {
-            LogUtils.log(TAG + " 菜单跳过：锚点未就绪 bar=" + (bar == null ? "null" : bar.getWidth()));
-            return;
-        }
-        boolean anchorTop = GlassUI.isTopBar(bar);
         View decor = window.getDecorView();
         if (decor == null) {
             return;
@@ -172,7 +171,18 @@ public final class GlassMenuStyler {
             return;
         }
         View menu = content.getChildAt(0);
-        if (!(menu instanceof ViewGroup) || menu.getTag(TAG_HOST) != null) {
+        if (menu.getTag(TAG_HOST) != null) {
+            applyWindowLayout(window, isFullscreen(menu.getContext()));
+            content.setClipChildren(false);
+            return;
+        }
+        View bar = GlassUI.menuAnchor();
+        if (bar == null || bar.getWidth() <= 0) {
+            LogUtils.log(TAG + " 菜单跳过：锚点未就绪 bar=" + (bar == null ? "null" : bar.getWidth()));
+            return;
+        }
+        boolean anchorTop = GlassUI.isTopBar(bar);
+        if (!(menu instanceof ViewGroup)) {
             LogUtils.log(TAG + " 菜单跳过：内容不是容器 " + menu.getClass().getSimpleName());
             return;
         }
@@ -264,6 +274,30 @@ public final class GlassMenuStyler {
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT));
 
+        applyWindowLayout(window, isFullscreen(ctx));
+        LogUtils.log(
+                TAG
+                        + " 菜单已卡片化: w="
+                        + widthPx
+                        + " barTop="
+                        + bar.getTop()
+                        + " anchorTop="
+                        + anchorTop);
+    }
+
+    private static boolean isFullscreen(Context ctx) {
+        try {
+            Activity act = ActivityUtils.findActivity(ctx);
+            if (act == null) {
+                act = ActivityUtils.getActivityFrom(ctx);
+            }
+            return act != null && ViaSystemUi.isFullscreenByViaAppFlag(act);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void applyWindowLayout(Window window, boolean fullscreen) {
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setDimAmount(0f);
@@ -274,15 +308,18 @@ public final class GlassMenuStyler {
         lp.x = 0;
         lp.y = 0;
         lp.windowAnimations = 0;
+        if (fullscreen) {
+            lp.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+            if (Build.VERSION.SDK_INT >= 30) {
+                lp.layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+                lp.setFitInsetsTypes(0);
+            } else if (Build.VERSION.SDK_INT >= 28) {
+                lp.layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            }
+        }
         window.setAttributes(lp);
-        LogUtils.log(
-                TAG
-                        + " 菜单已卡片化: w="
-                        + widthPx
-                        + " barTop="
-                        + bar.getTop()
-                        + " anchorTop="
-                        + anchorTop);
     }
 
     private static boolean hasRecycler(ViewGroup group, int depth) {

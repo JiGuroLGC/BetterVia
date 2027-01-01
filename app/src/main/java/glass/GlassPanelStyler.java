@@ -137,10 +137,14 @@ public final class GlassPanelStyler {
     }
 
     private static void installAnimatorHook(Class<?> clazz, final Context app) {
+        String animMethod = ViaClassMapping.getMethodName(ClassMethodKey.GLASS_PANEL_ANIM, app);
+        if (animMethod == null || animMethod.isEmpty()) {
+            return;
+        }
         try {
             XposedHelpers.findAndHookMethod(
                     clazz,
-                    "y1",
+                    animMethod,
                     int.class,
                     boolean.class,
                     int.class,

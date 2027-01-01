@@ -18,6 +18,8 @@ import mapping.ViaClassMapping.ClassMethodKey;
 import utils.LogUtils;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.WeakHashMap;
 
 public final class GlassSearchStyler {
@@ -147,19 +149,56 @@ public final class GlassSearchStyler {
         if (root.getClass().getName().startsWith("mark.via.floating.")) {
             return;
         }
-        View row = findRow(root);
-        View list = findRecycler(root, 4);
-        if (row == null || list == null || isInside(list, row)) {
-            LogUtils.log(TAG + " 搜索页结构不符，跳过: row=" + typeOf(row) + " list=" + typeOf(list));
+        View list = findRecycler(root, 6);
+        EditText edit = list == null ? null : findInlineEdit(root, list, root, 6);
+        if (list == null || edit == null) {
+            LogUtils.log(TAG + " 搜索页结构不符，跳过: list=" + typeOf(list) + " edit=" + typeOf(edit));
             return;
+        }
+        View row = findRowContainer(root, edit, list);
+        if (!(row instanceof ViewGroup) || row == root) {
+            LogUtils.log(TAG + " 搜索页结构不符，跳过: row=" + typeOf(row));
+            return;
+        }
+        ViewGroup panel = row.getParent() instanceof ViewGroup ? (ViewGroup) row.getParent() : null;
+        if (panel == null) {
+            return;
+        }
+        boolean nested = panel != root;
+        boolean anchorTop = false;
+        if (nested) {
+            ViewGroup.LayoutParams panelLp = panel.getLayoutParams();
+            if (panelLp instanceof FrameLayout.LayoutParams) {
+                int vg =
+                        ((FrameLayout.LayoutParams) panelLp).gravity
+                                & Gravity.VERTICAL_GRAVITY_MASK;
+                anchorTop = vg == Gravity.TOP;
+            }
         }
         Context ctx = row.getContext();
         if (ctx == null) {
             return;
         }
+        List<View> nativeChildren = null;
+        List<ViewGroup.LayoutParams> nativeParams = null;
+        View extraEdit = null;
+        if (nested) {
+            nativeChildren = new ArrayList<View>();
+            nativeParams = new ArrayList<ViewGroup.LayoutParams>();
+            for (int i = 0; i < panel.getChildCount(); i++) {
+                View child = panel.getChildAt(i);
+                nativeChildren.add(child);
+                nativeParams.add(child.getLayoutParams());
+                if (child instanceof EditText && child != row) {
+                    extraEdit = child;
+                }
+            }
+        }
 
-        detach(list);
-        detach(row);
+        if (!nested) {
+            detach(list);
+            detach(row);
+        }
         root.setBackground(null);
         list.setBackground(null);
         list.setPadding(0, 0, 0, 0);
@@ -186,16 +225,24 @@ public final class GlassSearchStyler {
 
         LinearLayout column = new LinearLayout(ctx);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.addView(
-                list,
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT));
-        column.addView(
-                row,
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT));
+        if (nested) {
+            for (int i = 0; i < nativeChildren.size(); i++) {
+                View child = nativeChildren.get(i);
+                detach(child);
+                column.addView(child, columnParamsFor(nativeParams.get(i)));
+            }
+        } else {
+            column.addView(
+                    list,
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT));
+            column.addView(
+                    row,
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
         FrameLayout.LayoutParams columnParams =
                 new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
@@ -203,7 +250,6 @@ public final class GlassSearchStyler {
         columnParams.gravity = Gravity.CENTER_VERTICAL;
         card.addView(column, columnParams);
 
-        EditText edit = findEditText((ViewGroup) row, 3);
         int surface = GlassPalette.surface(ctx);
         int ink = GlassPalette.ink(ctx);
         GlassPalette.tint(column, ink, GlassPalette.hint(ctx));
@@ -217,7 +263,9 @@ public final class GlassSearchStyler {
                         list instanceof ViewGroup ? (ViewGroup) list : null,
                         GlassMetrics.dp(ctx, GlassPrefs.side(ctx)),
                         GlassMetrics.dp(ctx, GlassPrefs.gap(ctx)),
-                        lightScrim);
+                        lightScrim,
+                        anchorTop,
+                        extraEdit);
         host.addView(
                 card,
                 new FrameLayout.LayoutParams(
@@ -239,39 +287,96 @@ public final class GlassSearchStyler {
                 new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT));
-        LogUtils.log(TAG + " 搜索栏已卡片化: row=" + typeOf(row) + " list=" + typeOf(list));
+        LogUtils.log(
+                TAG
+                        + " 搜索栏已卡片化: row="
+                        + typeOf(row)
+                        + " list="
+                        + typeOf(list)
+                        + " nested="
+                        + nested
+                        + " top="
+                        + anchorTop
+                        + " extraEdit="
+                        + typeOf(extraEdit));
     }
 
-    private static View findRow(ViewGroup root) {
-        for (int i = 0; i < root.getChildCount(); i++) {
-            View child = root.getChildAt(i);
-            if (RECYCLER.equals(child.getClass().getName())) {
-                continue;
+    private static View findRowContainer(ViewGroup root, View edit, View list) {
+        View child = edit;
+        View cur = edit;
+        while (cur != null) {
+            View parent = cur.getParent() instanceof View ? (View) cur.getParent() : null;
+            if (parent == null || parent == root) {
+                break;
             }
-            if (child instanceof ViewGroup && findEditText((ViewGroup) child, 3) != null) {
-                return child;
+            if (parent instanceof ViewGroup && containsView((ViewGroup) parent, list)) {
+                break;
             }
+            child = parent;
+            cur = parent;
         }
-        return null;
+        return child;
     }
 
-    private static EditText findEditText(ViewGroup group, int depth) {
+    private static EditText findInlineEdit(ViewGroup group, View list, ViewGroup root, int depth) {
         if (depth < 0) {
             return null;
         }
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
+            if (child == list) {
+                continue;
+            }
             if (child instanceof EditText) {
-                return (EditText) child;
+                View row = findRowContainer(root, child, list);
+                if (row instanceof ViewGroup && row != child) {
+                    return (EditText) child;
+                }
             }
             if (child instanceof ViewGroup) {
-                EditText found = findEditText((ViewGroup) child, depth - 1);
+                EditText found = findInlineEdit((ViewGroup) child, list, root, depth - 1);
                 if (found != null) {
                     return found;
                 }
             }
         }
         return null;
+    }
+
+    private static boolean containsView(ViewGroup group, View target) {
+        if (group == null || target == null) {
+            return false;
+        }
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child == target) {
+                return true;
+            }
+            if (child instanceof ViewGroup && containsView((ViewGroup) child, target)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static LinearLayout.LayoutParams columnParamsFor(ViewGroup.LayoutParams raw) {
+        LinearLayout.LayoutParams lp;
+        if (raw instanceof LinearLayout.LayoutParams) {
+            lp = new LinearLayout.LayoutParams((LinearLayout.LayoutParams) raw);
+        } else {
+            int width = raw != null ? raw.width : ViewGroup.LayoutParams.MATCH_PARENT;
+            int height = raw != null ? raw.height : ViewGroup.LayoutParams.WRAP_CONTENT;
+            lp = new LinearLayout.LayoutParams(width, height);
+            if (raw instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams margin = (ViewGroup.MarginLayoutParams) raw;
+                lp.leftMargin = margin.leftMargin;
+                lp.topMargin = margin.topMargin;
+                lp.rightMargin = margin.rightMargin;
+                lp.bottomMargin = margin.bottomMargin;
+            }
+        }
+        lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+        return lp;
     }
 
     private static View findRecycler(ViewGroup group, int depth) {

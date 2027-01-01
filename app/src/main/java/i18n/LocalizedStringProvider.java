@@ -3975,6 +3975,10 @@ public class LocalizedStringProvider {
         addLocalizedString("online_preview_preparing", "zh-TW", "正在準備...");
         addLocalizedString("online_preview_preparing", "en", "Preparing...");
 
+        addLocalizedString("online_preview_refresh", "zh-CN", "刷新");
+        addLocalizedString("online_preview_refresh", "zh-TW", "重新整理");
+        addLocalizedString("online_preview_refresh", "en", "Refresh");
+
         addLocalizedString("online_preview_error_download", "zh-CN", "文件下载失败，请重试");
         addLocalizedString("online_preview_error_download", "zh-TW", "文件下載失敗，請重試");
         addLocalizedString(

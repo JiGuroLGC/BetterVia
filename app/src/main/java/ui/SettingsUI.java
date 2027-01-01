@@ -437,7 +437,7 @@ public final class SettingsUI {
         }
     }
 
-    private static void applyViaSystemBarColor(final Activity act, final Window window) {
+    public static void applyViaSystemBarColor(final Activity act, final Window window) {
         try {
             final boolean dark = ColorUtils.isDark(act);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -2595,7 +2595,7 @@ public final class SettingsUI {
     private static final String VIA_KEY_APPFLAG = "appflag";
     private static boolean sViaPredictiveBackEnabled = false;
 
-    static boolean isViaPredictiveBackEnabled(Context ctx) {
+    public static boolean isViaPredictiveBackEnabled(Context ctx) {
         if (ctx == null) {
             return sViaPredictiveBackEnabled;
         }

@@ -41,6 +41,7 @@ import features.theme.MonetMomentManager;
 import features.url.UrlCorrectionHelper;
 import features.url.UrlSchemeHelper;
 
+import glass.GlassPrefs;
 import glass.GlassSettingsDialogs;
 import glass.GlassUI;
 
@@ -70,10 +71,10 @@ import java.util.*;
 
 public class Hook implements IXposedHookLoadPackage {
 
-    public static final String MODULE_VERSION_NAME = "2.5.0";
-    public static final int MODULE_VERSION_CODE = 20261213;
-    public static final String MODULE_BUILD_TIME = "2026/12/13 22:21";
-    private static final String SUPPORTED_VIA_VERSION = "7.6.1";
+    public static final String MODULE_VERSION_NAME = "2.6.0";
+    public static final int MODULE_VERSION_CODE = 20270101;
+    public static final String MODULE_BUILD_TIME = "2027/01/01 11:36";
+    private static final String SUPPORTED_VIA_VERSION = "7.7.0";
 
     private static Activity Context = null;
     private static Object moduleButtonRef = null;
@@ -549,9 +550,11 @@ public class Hook implements IXposedHookLoadPackage {
                                             final boolean privacyLockEnabled =
                                                     PrivacyLockManager.isEnabled(activity);
                                             final boolean applyStartup =
-                                                    PrivacyLockManager.appliesToStartup(activity);
+                                                    privacyLockEnabled
+                                                            && PrivacyLockManager.appliesToStartup(
+                                                                    activity);
 
-                                            if (privacyLockEnabled && applyStartup) {
+                                            if (applyStartup) {
                                                 bvLogVerbose("[BetterVia] 隐私锁已启用，启动图将在隐私锁覆盖层上显示");
                                                 return;
                                             }
@@ -598,12 +601,14 @@ public class Hook implements IXposedHookLoadPackage {
                                                 final boolean privacyLockEnabled =
                                                         PrivacyLockManager.isEnabled(ctx);
                                                 final boolean applyStartup =
-                                                        PrivacyLockManager.appliesToStartup(ctx);
+                                                        privacyLockEnabled
+                                                                && PrivacyLockManager
+                                                                        .appliesToStartup(ctx);
                                                 final boolean startupImageEnabled =
                                                         StartupExecutionHelper
                                                                 .getStartupImageEnable(ctx);
 
-                                                if (!privacyLockEnabled || !applyStartup) {
+                                                if (!applyStartup) {
                                                     new Handler()
                                                             .postDelayed(
                                                                     new Runnable() {
@@ -695,20 +700,11 @@ public class Hook implements IXposedHookLoadPackage {
                         installFeatureHooks(ctx, cl, setupComplete);
 
                         safeRun(
-                                "隐私锁",
+                                "隐私锁启动拦截",
                                 new Runnable() {
                                     @Override
                                     public void run() {
-                                        PrivacyLockManager.install(ctx, cl);
-                                    }
-                                });
-
-                        safeRun(
-                                "设置入口",
-                                new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        installSettingsEntry(ctx, cl, setupComplete);
+                                        PrivacyLockManager.installStartup(ctx, cl);
                                     }
                                 });
 
@@ -724,6 +720,8 @@ public class Hook implements IXposedHookLoadPackage {
                         if (!"auto".equals(last)) {
                             updateViaLocale(ctx, last);
                         }
+
+                        scheduleDeferredInit(ctx, cl, setupComplete);
                     }
                 });
     }
@@ -734,6 +732,170 @@ public class Hook implements IXposedHookLoadPackage {
         } catch (Throwable t) {
             bvLog("[BetterVia] " + tag + " 初始化跳过: " + t);
         }
+    }
+
+    private static final class DeferredTask {
+        final String tag;
+        final Runnable action;
+
+        DeferredTask(String tag, Runnable action) {
+            this.tag = tag;
+            this.action = action;
+        }
+    }
+
+    private static final long DEFERRED_INIT_DELAY_MS = 500;
+    private static final long DEFERRED_TASK_GAP_MS = 32;
+
+    private void scheduleDeferredInit(
+            final Context ctx, final ClassLoader cl, final boolean setupComplete) {
+        new Handler(Looper.getMainLooper())
+                .postDelayed(
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                List<DeferredTask> tasks = new ArrayList<DeferredTask>();
+                                tasks.add(
+                                        new DeferredTask(
+                                                "隐私锁页面拦截",
+                                                new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        PrivacyLockManager.installPageAccess(
+                                                                ctx, cl);
+                                                    }
+                                                }));
+                                tasks.add(
+                                        new DeferredTask(
+                                                "设置入口",
+                                                new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        installSettingsEntry(
+                                                                ctx, cl, setupComplete);
+                                                    }
+                                                }));
+                                if (setupComplete) {
+                                    tasks.add(
+                                            new DeferredTask(
+                                                    "设置搜索注入",
+                                                    new Runnable() {
+                                                        @Override
+                                                        public void run() {
+                                                            SettingsSearchHelper.init(
+                                                                    ctx, cl, Hook.this);
+                                                            SettingsSearchHelper.setEnabled(
+                                                                    getPrefBoolean(
+                                                                            ctx,
+                                                                            KEY_SETTINGS_SEARCH,
+                                                                            isViaVersionAtLeast(
+                                                                                    20261113)));
+                                                        }
+                                                    }));
+                                    if (getPrefBoolean(ctx, KEY_DOWNLOAD_DIALOG_SHARE, false)) {
+                                        tasks.add(
+                                                new DeferredTask(
+                                                        "下载对话框分享",
+                                                        new Runnable() {
+                                                            @Override
+                                                            public void run() {
+                                                                setDownloadDialogShareHook(
+                                                                        ctx, cl, true);
+                                                            }
+                                                        }));
+                                    }
+                                    if (getPrefBoolean(ctx, KEY_SHOW_URL_SCHEME, false)) {
+                                        tasks.add(
+                                                new DeferredTask(
+                                                        "URL Scheme 浮窗",
+                                                        new Runnable() {
+                                                            @Override
+                                                            public void run() {
+                                                                UrlSchemeHelper.install(
+                                                                        ctx, cl, true);
+                                                            }
+                                                        }));
+                                    }
+                                    tasks.add(
+                                            new DeferredTask(
+                                                    "在线预览",
+                                                    new Runnable() {
+                                                        @Override
+                                                        public void run() {
+                                                            OnlinePreviewHandler.init(ctx, cl);
+                                                        }
+                                                    }));
+                                    tasks.add(
+                                            new DeferredTask(
+                                                    "网址纠错",
+                                                    new Runnable() {
+                                                        @Override
+                                                        public void run() {
+                                                            UrlCorrectionHelper.init(
+                                                                    ctx, cl, Hook.this);
+                                                        }
+                                                    }));
+                                    if (GlassPrefs.isEnabled(ctx)) {
+                                        tasks.add(
+                                                new DeferredTask(
+                                                        "悬浮玻璃样式",
+                                                        new Runnable() {
+                                                            @Override
+                                                            public void run() {
+                                                                GlassUI.installStylers(ctx);
+                                                            }
+                                                        }));
+                                    }
+                                    tasks.add(
+                                            new DeferredTask(
+                                                    "长按菜单",
+                                                    new Runnable() {
+                                                        @Override
+                                                        public void run() {
+                                                            LongPressMenuHelper.init(ctx, cl);
+                                                        }
+                                                    }));
+                                    tasks.add(
+                                            new DeferredTask(
+                                                    "列表搜索",
+                                                    new Runnable() {
+                                                        @Override
+                                                        public void run() {
+                                                            ListSearchHelper.init(ctx, cl);
+                                                        }
+                                                    }));
+                                    tasks.add(
+                                            new DeferredTask(
+                                                    "定时刷新",
+                                                    new Runnable() {
+                                                        @Override
+                                                        public void run() {
+                                                            AutoRefreshHelper.init(ctx, cl);
+                                                        }
+                                                    }));
+                                }
+                                runDeferredTasks(tasks, 0);
+                            }
+                        },
+                        DEFERRED_INIT_DELAY_MS);
+    }
+
+    private void runDeferredTasks(final List<DeferredTask> tasks, final int index) {
+        if (tasks == null || index >= tasks.size()) {
+            bvLog("[BetterVia] 延迟功能已就绪");
+            return;
+        }
+        DeferredTask task = tasks.get(index);
+        safeRun(task.tag, task.action);
+        new Handler(Looper.getMainLooper())
+                .postDelayed(
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                runDeferredTasks(tasks, index + 1);
+                            }
+                        },
+                        DEFERRED_TASK_GAP_MS);
     }
 
     private void installFeatureHooks(
@@ -784,90 +946,29 @@ public class Hook implements IXposedHookLoadPackage {
                             hookHomepageInjection(ctx, cl, homepageBgPath, homepageMaskColor);
                         }
                     });
-            safeRun(
-                    "搜索框行为恢复",
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            hookSearchBoxRestore(ctx, cl);
-                        }
-                    });
+            if (getPrefBoolean(ctx, KEY_RESTORE_OLD_SEARCH_BOX, false)) {
+                safeRun(
+                        "搜索框行为恢复",
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                hookSearchBoxRestore(ctx, cl);
+                            }
+                        });
+            }
 
             boolean blockGoogleServices = getPrefBoolean(ctx, KEY_BLOCK_GOOGLE_SERVICES, false);
             setGoogleServicesInterceptHook(ctx, cl, blockGoogleServices);
-            safeRun(
-                    "设置搜索注入",
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            SettingsSearchHelper.init(ctx, cl, Hook.this);
-                        }
-                    });
-            SettingsSearchHelper.setEnabled(
-                    getPrefBoolean(ctx, KEY_SETTINGS_SEARCH, isViaVersionAtLeast(20261113)));
-            if (getPrefBoolean(ctx, KEY_DOWNLOAD_DIALOG_SHARE, false)) {
-                setDownloadDialogShareHook(ctx, cl, true);
+            if (GlassPrefs.isEnabled(ctx)) {
+                safeRun(
+                        "悬浮玻璃",
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                GlassUI.install(ctx);
+                            }
+                        });
             }
-            if (getPrefBoolean(ctx, KEY_SHOW_URL_SCHEME, false)) {
-                UrlSchemeHelper.install(ctx, cl, true);
-            }
-            safeRun(
-                    "在线预览",
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            OnlinePreviewHandler.init(ctx, cl);
-                        }
-                    });
-            safeRun(
-                    "网址纠错",
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            UrlCorrectionHelper.init(ctx, cl, Hook.this);
-                        }
-                    });
-            safeRun(
-                    "悬浮玻璃",
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            GlassUI.install(ctx);
-                        }
-                    });
-            new Handler(Looper.getMainLooper())
-                    .postDelayed(
-                            new Runnable() {
-                                @Override
-                                public void run() {
-                                    safeRun(
-                                            "长按菜单",
-                                            new Runnable() {
-                                                @Override
-                                                public void run() {
-                                                    LongPressMenuHelper.init(ctx, cl);
-                                                }
-                                            });
-                                    safeRun(
-                                            "列表搜索",
-                                            new Runnable() {
-                                                @Override
-                                                public void run() {
-                                                    ListSearchHelper.init(ctx, cl);
-                                                }
-                                            });
-                                    safeRun(
-                                            "定时刷新",
-                                            new Runnable() {
-                                                @Override
-                                                public void run() {
-                                                    AutoRefreshHelper.init(ctx, cl);
-                                                }
-                                            });
-                                    bvLog("[BetterVia] 页面级功能已就绪");
-                                }
-                            },
-                            500);
             VideoPlayerHook.initVideoPlayerHook(ctx, cl);
             TimeProvider.init(ctx);
             autoUpdateEnabled = getPrefBoolean(ctx, KEY_AUTO_UPDATE, true);

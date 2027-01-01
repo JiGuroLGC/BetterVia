@@ -30,6 +30,7 @@ import utils.ColorUtils;
 import utils.LogUtils;
 import utils.PrefsUtils;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -273,7 +274,34 @@ public class ListSearchHelper {
         String btnFactory =
                 ViaClassMapping.getMethodName(
                         ViaClassMapping.ClassMethodKey.LIST_SEARCH_TOOLBAR_BTN, ctx);
-        Object btn = XposedHelpers.callStaticMethod(btnCls, btnFactory, icon, label);
+        String addIconClass =
+                ViaClassMapping.getClassName(
+                        ViaClassMapping.ClassMethodKey.LIST_SEARCH_TOOLBAR_ADD_BTN_ICON, ctx);
+        String addIconMethod =
+                ViaClassMapping.getMethodName(
+                        ViaClassMapping.ClassMethodKey.LIST_SEARCH_TOOLBAR_ADD_BTN_ICON, ctx);
+        boolean useIconAdd =
+                addIconClass != null
+                        && !addIconClass.isEmpty()
+                        && addIconMethod != null
+                        && !addIconMethod.isEmpty();
+        Object btn = null;
+        if (!useIconAdd && btnFactory != null && !btnFactory.isEmpty()) {
+            try {
+                btn = XposedHelpers.callStaticMethod(btnCls, btnFactory, icon, label);
+            } catch (Throwable t) {
+                LogUtils.log("[BetterVia] 列表搜索：按钮工厂调用失败: " + t);
+            }
+        }
+        if (btn == null && useIconAdd) {
+            try {
+                Constructor<?> ctor = btnCls.getDeclaredConstructor(int.class, String.class);
+                ctor.setAccessible(true);
+                btn = ctor.newInstance(Integer.valueOf(View.generateViewId()), label);
+            } catch (Throwable t) {
+                LogUtils.log("[BetterVia] 列表搜索：构造按钮对象失败: " + t);
+            }
+        }
         if (btn == null) {
             return;
         }
@@ -306,14 +334,27 @@ public class ListSearchHelper {
                                     }
                                 });
         try {
-            String addMethod =
-                    ViaClassMapping.getMethodName(
-                            ViaClassMapping.ClassMethodKey.LIST_SEARCH_TOOLBAR, ctx);
-            Method addBtn =
-                    XposedHelpers.findMethodExact(
-                            toolbarCls, addMethod, btnCls, View.OnClickListener.class);
-            addBtn.setAccessible(true);
-            addBtn.invoke(toolbar, btn, listener);
+            Method addBtn;
+            if (useIconAdd) {
+                addBtn =
+                        XposedHelpers.findMethodExact(
+                                toolbarCls,
+                                addIconMethod,
+                                btnCls,
+                                Drawable.class,
+                                View.OnClickListener.class);
+                addBtn.setAccessible(true);
+                addBtn.invoke(toolbar, btn, icon, listener);
+            } else {
+                String addMethod =
+                        ViaClassMapping.getMethodName(
+                                ViaClassMapping.ClassMethodKey.LIST_SEARCH_TOOLBAR, ctx);
+                addBtn =
+                        XposedHelpers.findMethodExact(
+                                toolbarCls, addMethod, btnCls, View.OnClickListener.class);
+                addBtn.setAccessible(true);
+                addBtn.invoke(toolbar, btn, listener);
+            }
         } catch (Throwable t) {
             LogUtils.log("[BetterVia] 列表搜索按钮插入失败: " + t);
             return;

@@ -7,7 +7,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.*;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
@@ -17,7 +16,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.*;
@@ -40,13 +38,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.*;
-import java.lang.reflect.Field;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.*;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 public class MainActivity extends Activity {
 
@@ -82,8 +77,8 @@ public class MainActivity extends Activity {
     private static final String VERCEL_UPDATE_URL = "https://raw.196104.xyz/update.json";
 
     private static final String EXPECTED_PACKAGE_NAME = "com.jiguro.bettervia";
-    private static final int EXPECTED_VERSION_CODE = 20261213;
-    private static final String EXPECTED_VERSION_NAME = "2.5.0";
+    private static final int EXPECTED_VERSION_CODE = 20270101;
+    private static final String EXPECTED_VERSION_NAME = "2.6.0";
 
     private TextView appNameText;
     private TextView byAuthorText;

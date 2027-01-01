@@ -115,9 +115,12 @@ public class ViaClassMapping {
         SEARCH_ICON_NAME("y7.u", "Hf"),
         BACK_ICON_DRAWABLE("y7.o", "q"),
         BACK_ICON_NAME("y7.u", "ie"),
+        REFRESH_ICON_DRAWABLE("", ""),
+        REFRESH_ICON_NAME("", ""),
 
         LIST_SEARCH_TOOLBAR("com.tuyafeng.support.widget.z", "c"),
         LIST_SEARCH_TOOLBAR_BTN("com.tuyafeng.support.widget.z$b", "a"),
+        LIST_SEARCH_TOOLBAR_ADD_BTN_ICON("", ""),
         LIST_SEARCH_RULE_FRAGMENT("a8.o0", "Y2"),
         LIST_SEARCH_RULE_BUILD("a8.o0", "y3"),
         LIST_SEARCH_RULE_APPLY("a8.o0", "I3"),
@@ -141,9 +144,11 @@ public class ViaClassMapping {
         GLASS_FIELD_BOTTOM("mark.via.browser.z5", "o"),
         GLASS_FIELD_WINDOW_BG("mark.via.browser.z5", "l"),
         GLASS_FIELD_PROGRESS("mark.via.browser.z5", "k"),
+        GLASS_FIELD_MASK("mark.via.browser.z5", "l"),
         GLASS_SEARCH_ENGINE_BAR("", ""),
         GLASS_MENU_START("i8.k", "R1"),
         GLASS_PANEL_CREATE("f8.c", "A1"),
+        GLASS_PANEL_ANIM("f8.c", "y1"),
         GLASS_SEARCH_CREATE("sb.k0", "V1"),
 
         SHELL_WEBVIEW_FIELD("mark.via.Shell", "");
@@ -184,7 +189,9 @@ public class ViaClassMapping {
         SEARCH_ICON_DRAWABLE_ID(0),
         SEARCH_ICON_NAME_ID(0),
         BACK_ICON_DRAWABLE_ID(0),
-        BACK_ICON_NAME_ID(0);
+        BACK_ICON_NAME_ID(0),
+        REFRESH_ICON_DRAWABLE_ID(0),
+        REFRESH_ICON_NAME_ID(0);
 
         private final int defaultResourceId;
 
@@ -209,8 +216,8 @@ public class ViaClassMapping {
             new HashMap<>();
 
     private static final int[] DEFAULT_VERSION_CODES = {
-        20261210, 20261125, 20261113, 20260823, 20260706, 20260410, 20260211, 20251223, 20251024,
-        20250907, 20250713
+        20261222, 20261210, 20261125, 20261113, 20260823, 20260706, 20260410, 20260211, 20251223,
+        20251024, 20250907, 20250713
     };
 
     private static final int PREDICTIVE_BACK_SWITCH_MIN_VERSION_CODE = 20260823;
@@ -228,6 +235,129 @@ public class ViaClassMapping {
         for (ResourceKey key : ResourceKey.values()) {
             DEFAULT_RESOURCE_MAPPINGS.put(key, new ResourceMapping(key.getDefaultResourceId()));
         }
+
+        Map<ClassMethodKey, ClassMethodMapping> v770Map = new HashMap<>();
+        v770Map.put(ClassMethodKey.VIA_CHECK_CLASS, new ClassMethodMapping("p13", ""));
+        v770Map.put(ClassMethodKey.WHITELIST_AD, new ClassMethodMapping("p13", "a"));
+        v770Map.put(ClassMethodKey.WHITELIST_SNIFF, new ClassMethodMapping("p13", "c"));
+        v770Map.put(ClassMethodKey.WHITELIST_SCRIPT, new ClassMethodMapping("p13", "b"));
+        v770Map.put(ClassMethodKey.WHITELIST_DOWNLOAD, new ClassMethodMapping("", ""));
+        v770Map.put(ClassMethodKey.WHITELIST_CORE, new ClassMethodMapping("p13", "d"));
+        v770Map.put(ClassMethodKey.PRIVACY_LOCK_WHITELIST, new ClassMethodMapping("ww2", "m3"));
+        v770Map.put(
+                ClassMethodKey.PRIVACY_LOCK_OVERLAY, new ClassMethodMapping("ww2", "o3", "jc3"));
+        v770Map.put(
+                ClassMethodKey.SETTINGS_SEARCH_RESULTS_FIELD, new ClassMethodMapping("ww2", "x0"));
+        v770Map.put(
+                ClassMethodKey.SETTINGS_SEARCH_RESULT_CLICK, new ClassMethodMapping("ww2", "p3"));
+        v770Map.put(ClassMethodKey.SETTINGS_ITEM_CLASS, new ClassMethodMapping("jc3", ""));
+        v770Map.put(ClassMethodKey.COMPONENT_BLOCK_CLASS, new ClassMethodMapping("jc3", ""));
+        v770Map.put(
+                ClassMethodKey.COMPONENT_ITEM_TYPE_FIELD, new ClassMethodMapping("jc3", "c", ""));
+        v770Map.put(ClassMethodKey.SETTINGS_ITEM_ICON, new ClassMethodMapping("lc3", "s"));
+        v770Map.put(ClassMethodKey.SETTINGS_ITEM_BIND, new ClassMethodMapping("", ""));
+        v770Map.put(ClassMethodKey.COMPONENT_CHECK_METHOD, new ClassMethodMapping("m", "S1"));
+        v770Map.put(
+                ClassMethodKey.FIREBASE_ANALYTICS,
+                new ClassMethodMapping("com.google.firebase.analytics.FirebaseAnalytics", "a", ""));
+        v770Map.put(ClassMethodKey.PRIVACY_LOCK_VERIFY_1, new ClassMethodMapping("qt", "E0"));
+        v770Map.put(ClassMethodKey.PRIVACY_LOCK_VERIFY_2, new ClassMethodMapping("wg2", "f"));
+        v770Map.put(ClassMethodKey.SCRIPT_REPO_1, new ClassMethodMapping("r12", "a"));
+        v770Map.put(
+                ClassMethodKey.SCRIPT_REPO_2, new ClassMethodMapping("mark.via.browser.d", "M7"));
+        v770Map.put(ClassMethodKey.HOMEPAGE_CSS_WRITER_A, new ClassMethodMapping("y3", "a"));
+        v770Map.put(ClassMethodKey.VIDEO_PLAYER_CLASS, new ClassMethodMapping("v72", ""));
+        v770Map.put(
+                ClassMethodKey.VIDEO_PLAYER_FIELD_SPEED, new ClassMethodMapping("v72", "F", ""));
+        v770Map.put(
+                ClassMethodKey.VIDEO_PLAYER_FIELD_CALLBACK, new ClassMethodMapping("v72", "C", ""));
+        v770Map.put(
+                ClassMethodKey.VIDEO_PLAYER_FIELD_SPEED_TEXT,
+                new ClassMethodMapping("v72", "r", ""));
+        v770Map.put(
+                ClassMethodKey.VIDEO_PLAYER_FIELD_START_X, new ClassMethodMapping("v72", "a0", ""));
+        v770Map.put(
+                ClassMethodKey.VIDEO_PLAYER_FIELD_START_Y, new ClassMethodMapping("v72", "b0", ""));
+        v770Map.put(
+                ClassMethodKey.VIDEO_PLAYER_CALLBACK_SET_SPEED,
+                new ClassMethodMapping("v72$a", "c", ""));
+        v770Map.put(ClassMethodKey.SEARCH_CORRECTION_HOOK, new ClassMethodMapping("pi3", "i"));
+        v770Map.put(ClassMethodKey.WINDOW_FULLSCREEN_HELPER, new ClassMethodMapping("t93", "q"));
+        v770Map.put(ClassMethodKey.WINDOW_FULLSCREEN_CHECK, new ClassMethodMapping("t93", "k"));
+        v770Map.put(ClassMethodKey.SHELL_SOFT_INPUT_FLAG, new ClassMethodMapping("", ""));
+        v770Map.put(ClassMethodKey.CUSTOMTAB_SOFT_INPUT_FLAG, new ClassMethodMapping("", ""));
+        v770Map.put(
+                ClassMethodKey.LONG_PRESS_MENU_SHOW_AT,
+                new ClassMethodMapping("com.tuyafeng.support.dialog.a", "o0"));
+        v770Map.put(
+                ClassMethodKey.LONG_PRESS_MENU_ANCHOR_VIEW,
+                new ClassMethodMapping("com.tuyafeng.support.dialog.a", "n0"));
+        v770Map.put(
+                ClassMethodKey.LONG_PRESS_MENU_ANCHOR_VIEW_XY,
+                new ClassMethodMapping("com.tuyafeng.support.dialog.a", "p0"));
+        v770Map.put(
+                ClassMethodKey.LONG_PRESS_MENU_FIELD_CONTENT_HEIGHT,
+                new ClassMethodMapping("com.tuyafeng.support.dialog.a", "c", ""));
+        v770Map.put(
+                ClassMethodKey.LONG_PRESS_MENU_FIELD_CONTENT_TOP,
+                new ClassMethodMapping("", "", ""));
+        v770Map.put(ClassMethodKey.ADDRESS_BAR_CLASS, new ClassMethodMapping("ku", "k"));
+        v770Map.put(ClassMethodKey.ADDRESS_BAR_FIELD_RELOAD, new ClassMethodMapping("ku", "m", ""));
+        v770Map.put(
+                ClassMethodKey.ADDRESS_BAR_FIELD_LOADING, new ClassMethodMapping("ku", "r", ""));
+        v770Map.put(
+                ClassMethodKey.ADDRESS_BAR_FIELD_SCAN_BUTTON,
+                new ClassMethodMapping("ku", "s", ""));
+        v770Map.put(ClassMethodKey.ICON_LOADER, new ClassMethodMapping("i33", "a"));
+        v770Map.put(ClassMethodKey.SEARCH_ICON_DRAWABLE, new ClassMethodMapping("mb2", "O1", ""));
+        v770Map.put(ClassMethodKey.SEARCH_ICON_NAME, new ClassMethodMapping("", "", ""));
+        v770Map.put(ClassMethodKey.BACK_ICON_DRAWABLE, new ClassMethodMapping("mb2", "u", ""));
+        v770Map.put(ClassMethodKey.BACK_ICON_NAME, new ClassMethodMapping("", "", ""));
+        v770Map.put(ClassMethodKey.REFRESH_ICON_DRAWABLE, new ClassMethodMapping("mb2", "C1", ""));
+        v770Map.put(ClassMethodKey.REFRESH_ICON_NAME, new ClassMethodMapping("", "", ""));
+        v770Map.put(ClassMethodKey.LIST_SEARCH_TOOLBAR, new ClassMethodMapping("pe3", "g"));
+        v770Map.put(ClassMethodKey.LIST_SEARCH_TOOLBAR_BTN, new ClassMethodMapping("ds1", ""));
+        v770Map.put(
+                ClassMethodKey.LIST_SEARCH_TOOLBAR_ADD_BTN_ICON,
+                new ClassMethodMapping("pe3", "f"));
+        v770Map.put(ClassMethodKey.LIST_SEARCH_RULE_FRAGMENT, new ClassMethodMapping("d73", "W2"));
+        v770Map.put(ClassMethodKey.LIST_SEARCH_RULE_BUILD, new ClassMethodMapping("d73", "A3"));
+        v770Map.put(ClassMethodKey.LIST_SEARCH_RULE_APPLY, new ClassMethodMapping("d73", "K3"));
+        v770Map.put(ClassMethodKey.LIST_SEARCH_RULE_ITEM, new ClassMethodMapping("c21", "f"));
+        v770Map.put(
+                ClassMethodKey.LIST_SEARCH_SCRIPT_FRAGMENT, new ClassMethodMapping("qq2", "W2"));
+        v770Map.put(ClassMethodKey.LIST_SEARCH_SCRIPT_BUILD, new ClassMethodMapping("qq2", "T3"));
+        v770Map.put(ClassMethodKey.LIST_SEARCH_SCRIPT_APPLY, new ClassMethodMapping("qq2", "p4"));
+        v770Map.put(ClassMethodKey.LIST_SEARCH_SCRIPT_ITEM, new ClassMethodMapping("uq2", "a,g"));
+        v770Map.put(ClassMethodKey.SETTINGS_SEARCH_INDEX, new ClassMethodMapping("cx2", "a"));
+        v770Map.put(ClassMethodKey.SETTINGS_SEARCH_ITEM_CLASS, new ClassMethodMapping("bx2", ""));
+        v770Map.put(ClassMethodKey.GLASS_ROOT, new ClassMethodMapping("nq", ""));
+        v770Map.put(ClassMethodKey.GLASS_ROOT_REBUILD, new ClassMethodMapping("nq", "e"));
+        v770Map.put(
+                ClassMethodKey.GLASS_MODE_DISPATCH,
+                new ClassMethodMapping("mark.via.browser.d", "X8"));
+        v770Map.put(ClassMethodKey.GLASS_INSETS, new ClassMethodMapping("", ""));
+        v770Map.put(ClassMethodKey.GLASS_FIELD_CONTENT, new ClassMethodMapping("nq", "o", ""));
+        v770Map.put(ClassMethodKey.GLASS_FIELD_TOP, new ClassMethodMapping("nq", "p", ""));
+        v770Map.put(ClassMethodKey.GLASS_FIELD_BOTTOM, new ClassMethodMapping("nq", "q", ""));
+        v770Map.put(ClassMethodKey.GLASS_FIELD_WINDOW_BG, new ClassMethodMapping("", ""));
+        v770Map.put(ClassMethodKey.GLASS_FIELD_PROGRESS, new ClassMethodMapping("nq", "m", ""));
+        v770Map.put(ClassMethodKey.GLASS_FIELD_MASK, new ClassMethodMapping("nq", "n", ""));
+        v770Map.put(ClassMethodKey.GLASS_SEARCH_ENGINE_BAR, new ClassMethodMapping("ut", ""));
+        v770Map.put(ClassMethodKey.GLASS_MENU_START, new ClassMethodMapping("uq", "O1"));
+        v770Map.put(ClassMethodKey.GLASS_PANEL_CREATE, new ClassMethodMapping("lb", "x1"));
+        v770Map.put(ClassMethodKey.GLASS_PANEL_ANIM, new ClassMethodMapping("lb", "v1"));
+        v770Map.put(ClassMethodKey.GLASS_SEARCH_CREATE, new ClassMethodMapping("nj3", "S1"));
+        v770Map.put(ClassMethodKey.SHELL_WEBVIEW_FIELD, new ClassMethodMapping("", ""));
+        VERSION_MAPPINGS.put(20261222, v770Map);
+
+        Map<ResourceKey, ResourceMapping> v770ResourceMap = new HashMap<>();
+        v770ResourceMap.put(
+                ResourceKey.DOWNLOAD_DIALOG_COPY_LINK_BUTTON, new ResourceMapping(0x7f0a00f5));
+        v770ResourceMap.put(
+                ResourceKey.DOWNLOAD_DIALOG_CANCEL_BUTTON, new ResourceMapping(0x7f0a00f4));
+        v770ResourceMap.put(ResourceKey.DOWNLOAD_DIALOG_OK_BUTTON, new ResourceMapping(0x7f0a00f8));
+        RESOURCE_ID_MAPPINGS.put(20261222, v770ResourceMap);
 
         Map<ClassMethodKey, ClassMethodMapping> v750Map = new HashMap<>();
         v750Map.put(ClassMethodKey.PRIVACY_LOCK_WHITELIST, new ClassMethodMapping("hb.o6", "p3"));
@@ -257,6 +387,9 @@ public class ViaClassMapping {
         v750Map.put(
                 ClassMethodKey.GLASS_FIELD_PROGRESS,
                 new ClassMethodMapping("mark.via.browser.z5", "m"));
+        v750Map.put(
+                ClassMethodKey.GLASS_FIELD_MASK,
+                new ClassMethodMapping("mark.via.browser.z5", "n"));
         v750Map.put(ClassMethodKey.HOMEPAGE_CSS_WRITER_A, new ClassMethodMapping("c6.d", "a"));
         v750Map.put(
                 ClassMethodKey.SETTINGS_SEARCH_INDEX,
@@ -421,8 +554,8 @@ public class ViaClassMapping {
         v761Map.put(ClassMethodKey.ICON_LOADER, new ClassMethodMapping("t93", "a"));
         v761Map.put(ClassMethodKey.SEARCH_ICON_DRAWABLE, new ClassMethodMapping("xg2", "C1", ""));
         v761Map.put(ClassMethodKey.SEARCH_ICON_NAME, new ClassMethodMapping("oh2", "Tf", ""));
-        v761Map.put(ClassMethodKey.BACK_ICON_DRAWABLE, new ClassMethodMapping("xg2", "u", ""));
-        v761Map.put(ClassMethodKey.BACK_ICON_NAME, new ClassMethodMapping("oh2", "qe", ""));
+        v761Map.put(ClassMethodKey.BACK_ICON_DRAWABLE, new ClassMethodMapping("xg2", "v", ""));
+        v761Map.put(ClassMethodKey.BACK_ICON_NAME, new ClassMethodMapping("oh2", "re", ""));
         v761Map.put(ClassMethodKey.LIST_SEARCH_TOOLBAR, new ClassMethodMapping("fl3", "c"));
         v761Map.put(ClassMethodKey.LIST_SEARCH_TOOLBAR_BTN, new ClassMethodMapping("fl3$b", "a"));
         v761Map.put(ClassMethodKey.LIST_SEARCH_RULE_FRAGMENT, new ClassMethodMapping("nd3", "Z2"));
@@ -468,10 +601,11 @@ public class ViaClassMapping {
         v761Map.put(ClassMethodKey.GLASS_FIELD_BOTTOM, new ClassMethodMapping("zr", "q", ""));
         v761Map.put(ClassMethodKey.GLASS_FIELD_WINDOW_BG, new ClassMethodMapping("", ""));
         v761Map.put(ClassMethodKey.GLASS_FIELD_PROGRESS, new ClassMethodMapping("zr", "m", ""));
+        v761Map.put(ClassMethodKey.GLASS_FIELD_MASK, new ClassMethodMapping("zr", "n", ""));
         v761Map.put(ClassMethodKey.GLASS_SEARCH_ENGINE_BAR, new ClassMethodMapping("uv", ""));
         v761Map.put(ClassMethodKey.GLASS_MENU_START, new ClassMethodMapping("ks", "R1"));
         v761Map.put(ClassMethodKey.GLASS_PANEL_CREATE, new ClassMethodMapping("kc", "A1"));
-        v761Map.put(ClassMethodKey.GLASS_SEARCH_CREATE, new ClassMethodMapping("v90", "V1"));
+        v761Map.put(ClassMethodKey.GLASS_SEARCH_CREATE, new ClassMethodMapping("vq3", "V1"));
         v761Map.put(ClassMethodKey.SHELL_WEBVIEW_FIELD, new ClassMethodMapping("", ""));
         VERSION_MAPPINGS.put(20261210, v761Map);
 
@@ -612,6 +746,9 @@ public class ViaClassMapping {
         v741Map.put(
                 ClassMethodKey.GLASS_FIELD_PROGRESS,
                 new ClassMethodMapping("mark.via.browser.z5", "k"));
+        v741Map.put(
+                ClassMethodKey.GLASS_FIELD_MASK,
+                new ClassMethodMapping("mark.via.browser.z5", "l"));
         v741Map.put(ClassMethodKey.GLASS_MENU_START, new ClassMethodMapping("i8.k", "R1"));
         v741Map.put(ClassMethodKey.GLASS_PANEL_CREATE, new ClassMethodMapping("f8.c", "A1"));
         v741Map.put(ClassMethodKey.GLASS_SEARCH_CREATE, new ClassMethodMapping("sb.k0", "V1"));

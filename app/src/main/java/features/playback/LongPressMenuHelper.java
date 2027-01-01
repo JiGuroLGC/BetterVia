@@ -315,24 +315,25 @@ public class LongPressMenuHelper {
 
         if (!resolved && builder != null) {
             try {
-                int contentTop =
-                        XposedHelpers.getIntField(
-                                builder,
-                                ViaClassMapping.getMethodName(
-                                        ViaClassMapping.ClassMethodKey
-                                                .LONG_PRESS_MENU_FIELD_CONTENT_TOP,
-                                        ctx));
-                int contentHeight =
-                        XposedHelpers.getIntField(
-                                builder,
-                                ViaClassMapping.getMethodName(
-                                        ViaClassMapping.ClassMethodKey
-                                                .LONG_PRESS_MENU_FIELD_CONTENT_HEIGHT,
-                                        ctx));
-                if (contentHeight > 0) {
-                    top = contentTop;
-                    bottom = contentTop + contentHeight;
-                    resolved = true;
+                String heightField =
+                        ViaClassMapping.getMethodName(
+                                ViaClassMapping.ClassMethodKey.LONG_PRESS_MENU_FIELD_CONTENT_HEIGHT,
+                                ctx);
+                String topField =
+                        ViaClassMapping.getMethodName(
+                                ViaClassMapping.ClassMethodKey.LONG_PRESS_MENU_FIELD_CONTENT_TOP,
+                                ctx);
+                if (heightField != null && !heightField.isEmpty()) {
+                    int contentTop = 0;
+                    if (topField != null && !topField.isEmpty()) {
+                        contentTop = XposedHelpers.getIntField(builder, topField);
+                    }
+                    int contentHeight = XposedHelpers.getIntField(builder, heightField);
+                    if (contentHeight > 0) {
+                        top = contentTop;
+                        bottom = contentTop + contentHeight;
+                        resolved = true;
+                    }
                 }
             } catch (Throwable ignored) {
             }

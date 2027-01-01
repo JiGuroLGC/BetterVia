@@ -33,6 +33,15 @@ public final class ViaIconLoader {
                 ViaClassMapping.ResourceKey.BACK_ICON_NAME_ID);
     }
 
+    public static Drawable loadRefreshIcon(Context ctx) {
+        return load(
+                ctx,
+                ViaClassMapping.ClassMethodKey.REFRESH_ICON_DRAWABLE,
+                ViaClassMapping.ClassMethodKey.REFRESH_ICON_NAME,
+                ViaClassMapping.ResourceKey.REFRESH_ICON_DRAWABLE_ID,
+                ViaClassMapping.ResourceKey.REFRESH_ICON_NAME_ID);
+    }
+
     public static Drawable load(
             Context ctx,
             ViaClassMapping.ClassMethodKey drawableKey,
@@ -55,11 +64,24 @@ public final class ViaIconLoader {
             String loaderMethod =
                     ViaClassMapping.getMethodName(ViaClassMapping.ClassMethodKey.ICON_LOADER, ctx);
             Class<?> loaderCls = XposedHelpers.findClass(loaderClsName, cl);
-            Method m =
-                    XposedHelpers.findMethodExact(
-                            loaderCls, loaderMethod, Context.class, int.class, int.class);
-            m.setAccessible(true);
-            Object loaded = m.invoke(null, ctx, drawableId, nameId);
+            Object loaded = null;
+            Method m = null;
+            try {
+                m =
+                        XposedHelpers.findMethodExact(
+                                loaderCls, loaderMethod, Context.class, int.class, int.class);
+            } catch (Throwable ignored) {
+            }
+            if (m != null) {
+                m.setAccessible(true);
+                loaded = m.invoke(null, ctx, drawableId, nameId);
+            } else {
+                Method m2 =
+                        XposedHelpers.findMethodExact(
+                                loaderCls, loaderMethod, Context.class, int.class);
+                m2.setAccessible(true);
+                loaded = m2.invoke(null, ctx, drawableId);
+            }
             if (loaded instanceof Drawable) {
                 return (Drawable) loaded;
             }

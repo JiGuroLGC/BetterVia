@@ -36,7 +36,9 @@ import xposed.Hook;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class PrivacyLockManager {
 
@@ -64,15 +66,33 @@ public final class PrivacyLockManager {
 
     private static PasswordManager patternPasswordManager = null;
 
+    private static final Map<String, Boolean> sBoolCache = new HashMap<String, Boolean>();
+    private static final Map<String, Integer> sIntCache = new HashMap<String, Integer>();
+    private static SecurePasswordStorage sSharedStorage = null;
+
+    private static synchronized SecurePasswordStorage sharedStorage(Context ctx) {
+        if (sSharedStorage == null) {
+            Context app = ctx.getApplicationContext();
+            sSharedStorage = new SecurePasswordStorage(app != null ? app : ctx);
+        }
+        return sSharedStorage;
+    }
+
     static void setPrivacyLockStartupHook(final Context ctx, final ClassLoader cl) {
         try {
             startupInterceptActive = false;
-            final boolean privacyLockEnabled =
-                    getPrivacyLockBoolean(ctx, KEY_PRIVACY_LOCK_ENABLE, false);
+            if (!getPrivacyLockBoolean(ctx, KEY_PRIVACY_LOCK_ENABLE, false)) {
+                LogUtils.log("[BetterVia] 隐私锁启动拦截未启用");
+                if (privacyLockStartupHook != null) {
+                    privacyLockStartupHook.unhook();
+                    privacyLockStartupHook = null;
+                    privacyLockHookRegistered = false;
+                }
+                return;
+            }
             final boolean applyStartup =
                     getPrivacyLockBoolean(ctx, KEY_PRIVACY_LOCK_APPLY_STARTUP, false);
-
-            if (!privacyLockEnabled || !applyStartup) {
+            if (!applyStartup) {
                 LogUtils.log("[BetterVia] 隐私锁启动拦截未启用");
                 if (privacyLockStartupHook != null) {
                     privacyLockStartupHook.unhook();
@@ -82,7 +102,7 @@ public final class PrivacyLockManager {
                 return;
             }
 
-            SecurePasswordStorage secureStorage = new SecurePasswordStorage(ctx);
+            SecurePasswordStorage secureStorage = sharedStorage(ctx);
             boolean passwordSet =
                     secureStorage.getSecureBoolean(SecurePasswordStorage.KEY_PASSWORD_SET, false);
             if (!passwordSet) {
@@ -246,7 +266,7 @@ public final class PrivacyLockManager {
                                 }
                             });
 
-            SecurePasswordStorage secureStorage = new SecurePasswordStorage(ctx);
+            SecurePasswordStorage secureStorage = sharedStorage(ctx);
             int passwordType = -1;
 
             String patternPassword =
@@ -512,8 +532,10 @@ public final class PrivacyLockManager {
     static void setPrivacyLockPageAccessHook(final Context ctx, final ClassLoader cl) {
         unhookPageAccessHooks();
         try {
-            final boolean privacyLockEnabled =
-                    getPrivacyLockBoolean(ctx, KEY_PRIVACY_LOCK_ENABLE, false);
+            if (!getPrivacyLockBoolean(ctx, KEY_PRIVACY_LOCK_ENABLE, false)) {
+                LogUtils.log("[BetterVia] 隐私锁页面访问拦截未启用");
+                return;
+            }
             final boolean applyHistory =
                     getPrivacyLockBoolean(ctx, KEY_PRIVACY_LOCK_APPLY_HISTORY, false);
             final boolean applyBookmarks =
@@ -522,14 +544,12 @@ public final class PrivacyLockManager {
                     getPrivacyLockBoolean(ctx, KEY_PRIVACY_LOCK_APPLY_OFFLINE, false);
             final boolean applyComprehensive =
                     getPrivacyLockBoolean(ctx, KEY_PRIVACY_LOCK_APPLY_COMPREHENSIVE, false);
-
-            if (!privacyLockEnabled
-                    || (!applyHistory && !applyBookmarks && !applyOffline && !applyComprehensive)) {
+            if (!applyHistory && !applyBookmarks && !applyOffline && !applyComprehensive) {
                 LogUtils.log("[BetterVia] 隐私锁页面访问拦截未启用");
                 return;
             }
 
-            SecurePasswordStorage secureStorage = new SecurePasswordStorage(ctx);
+            SecurePasswordStorage secureStorage = sharedStorage(ctx);
             boolean passwordSet =
                     secureStorage.getSecureBoolean(SecurePasswordStorage.KEY_PASSWORD_SET, false);
             if (!passwordSet) {
@@ -737,7 +757,7 @@ public final class PrivacyLockManager {
                 return;
             }
 
-            SecurePasswordStorage secureStorage = new SecurePasswordStorage(ctx);
+            SecurePasswordStorage secureStorage = sharedStorage(ctx);
             int passwordType = -1;
 
             String patternPassword =
@@ -919,7 +939,7 @@ public final class PrivacyLockManager {
                 new int[] {getPrivacyLockInt(ctx, KEY_PRIVACY_LOCK_PASSWORD_TYPE, 0)};
         final boolean[] passwordSet =
                 new boolean[] {
-                    new SecurePasswordStorage(ctx)
+                    sharedStorage(ctx)
                             .getSecureBoolean(SecurePasswordStorage.KEY_PASSWORD_SET, false)
                 };
 
@@ -1036,7 +1056,7 @@ public final class PrivacyLockManager {
                                             CompoundButton buttonView, boolean isChecked) {
                                         if (isChecked) {
                                             boolean pwSet =
-                                                    new SecurePasswordStorage(ctx)
+                                                    sharedStorage(ctx)
                                                             .getSecureBoolean(
                                                                     SecurePasswordStorage
                                                                             .KEY_PASSWORD_SET,
@@ -1506,41 +1526,73 @@ public final class PrivacyLockManager {
     }
 
     static boolean getPrivacyLockBoolean(Context ctx, String key, boolean def) {
+        synchronized (sBoolCache) {
+            Boolean cached = sBoolCache.get(key);
+            if (cached != null) {
+                return cached.booleanValue();
+            }
+        }
+        boolean value;
         try {
-            SecurePasswordStorage storage = new SecurePasswordStorage(ctx);
-            return storage.getSecureBoolean(key, def);
+            value = sharedStorage(ctx).getSecureBoolean(key, def);
         } catch (Exception e) {
             LogUtils.log("[BetterVia] 读取隐私锁配置失败: " + e);
             return def;
         }
+        synchronized (sBoolCache) {
+            sBoolCache.put(key, Boolean.valueOf(value));
+        }
+        return value;
     }
 
     static void putPrivacyLockBoolean(Context ctx, String key, boolean value) {
         try {
-            SecurePasswordStorage storage = new SecurePasswordStorage(ctx);
-            storage.putSecureBoolean(key, value);
+            sharedStorage(ctx).putSecureBoolean(key, value);
         } catch (Exception e) {
             LogUtils.log("[BetterVia] 写入隐私锁配置失败: " + e);
+        }
+        synchronized (sBoolCache) {
+            sBoolCache.put(key, Boolean.valueOf(value));
         }
     }
 
     static int getPrivacyLockInt(Context ctx, String key, int def) {
+        synchronized (sIntCache) {
+            Integer cached = sIntCache.get(key);
+            if (cached != null) {
+                return cached.intValue();
+            }
+        }
+        int value;
         try {
-            SecurePasswordStorage storage = new SecurePasswordStorage(ctx);
-            return storage.getSecureInt(key, def);
+            value = sharedStorage(ctx).getSecureInt(key, def);
         } catch (Exception e) {
             LogUtils.log("[BetterVia] 读取隐私锁配置失败: " + e);
             return def;
         }
+        synchronized (sIntCache) {
+            sIntCache.put(key, Integer.valueOf(value));
+        }
+        return value;
     }
 
     static void putPrivacyLockInt(Context ctx, String key, int value) {
         try {
-            SecurePasswordStorage storage = new SecurePasswordStorage(ctx);
-            storage.putSecureInt(key, value);
+            sharedStorage(ctx).putSecureInt(key, value);
         } catch (Exception e) {
             LogUtils.log("[BetterVia] 写入隐私锁配置失败: " + e);
         }
+        synchronized (sIntCache) {
+            sIntCache.put(key, Integer.valueOf(value));
+        }
+    }
+
+    public static void installStartup(Context ctx, ClassLoader cl) {
+        setPrivacyLockStartupHook(ctx, cl);
+    }
+
+    public static void installPageAccess(Context ctx, ClassLoader cl) {
+        setPrivacyLockPageAccessHook(ctx, cl);
     }
 
     public static void install(Context ctx, ClassLoader cl) {

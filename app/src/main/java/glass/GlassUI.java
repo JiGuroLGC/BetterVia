@@ -13,6 +13,8 @@ import mapping.ViaClassMapping.ClassMethodKey;
 
 import utils.LogUtils;
 
+import xposed.Hook;
+
 import java.lang.ref.WeakReference;
 import java.util.Iterator;
 import java.util.Map;
@@ -32,12 +34,9 @@ public final class GlassUI {
     private GlassUI() {}
 
     public static void install(Context ctx) {
-        if (ctx == null) {
+        if (ctx == null || !GlassPrefs.isEnabled(ctx)) {
             return;
         }
-        GlassMenuStyler.install(ctx);
-        GlassPanelStyler.install(ctx);
-        GlassSearchStyler.install(ctx);
         if (sInstalled) {
             return;
         }
@@ -87,6 +86,15 @@ public final class GlassUI {
         }
     }
 
+    public static void installStylers(Context ctx) {
+        if (ctx == null || !GlassPrefs.isEnabled(ctx)) {
+            return;
+        }
+        GlassMenuStyler.install(ctx);
+        GlassPanelStyler.install(ctx);
+        GlassSearchStyler.install(ctx);
+    }
+
     public static void refresh(Context ctx) {
         if (ctx == null) {
             return;
@@ -99,6 +107,8 @@ public final class GlassUI {
             return;
         }
         install(ctx);
+        installStylers(ctx);
+        attachCurrentRoot(ctx);
         synchronized (sRoots) {
             Iterator<Map.Entry<View, Boolean>> it = sRoots.entrySet().iterator();
             while (it.hasNext()) {
@@ -110,6 +120,51 @@ public final class GlassUI {
                 attachRoot(root);
             }
         }
+    }
+
+    private static void attachCurrentRoot(Context ctx) {
+        try {
+            android.app.Activity activity = utils.ActivityUtils.getActivityFrom(ctx);
+            if (activity == null) {
+                activity = Hook.getCurrentActivity();
+            }
+            if (activity == null || activity.getWindow() == null) {
+                return;
+            }
+            View decor = activity.getWindow().getDecorView();
+            String rootClass = ViaClassMapping.getClassName(ClassMethodKey.GLASS_ROOT, ctx);
+            if (decor == null || rootClass == null || rootClass.length() == 0) {
+                return;
+            }
+            View root = findRootByClass(decor, rootClass, 24);
+            if (root != null) {
+                synchronized (sRoots) {
+                    sRoots.put(root, Boolean.TRUE);
+                }
+                attachRoot(root);
+            }
+        } catch (Throwable t) {
+            LogUtils.log(TAG + " 查找当前根布局失败: " + t);
+        }
+    }
+
+    private static View findRootByClass(View view, String className, int depth) {
+        if (view == null || depth <= 0) {
+            return null;
+        }
+        if (className.equals(view.getClass().getName())) {
+            return view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findRootByClass(group.getChildAt(i), className, depth - 1);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     public static void unhook() {
@@ -126,8 +181,43 @@ public final class GlassUI {
         sRoot = new WeakReference<View>(null);
     }
 
+    private static View resolveRoot() {
+        View recent = sRoot.get();
+        if (isUsableRoot(recent)) {
+            return recent;
+        }
+        View best = null;
+        synchronized (sRoots) {
+            Iterator<Map.Entry<View, Boolean>> it = sRoots.entrySet().iterator();
+            while (it.hasNext()) {
+                View candidate = it.next().getKey();
+                if (candidate == null) {
+                    it.remove();
+                    continue;
+                }
+                if (isUsableRoot(candidate)) {
+                    best = candidate;
+                    break;
+                }
+            }
+        }
+        if (best != null) {
+            sRoot = new WeakReference<View>(best);
+            return best;
+        }
+        return recent;
+    }
+
+    private static boolean isUsableRoot(View root) {
+        return root != null
+                && root.getParent() != null
+                && root.isAttachedToWindow()
+                && root.getWindowVisibility() == View.VISIBLE
+                && root.isShown();
+    }
+
     static View bottomBar() {
-        View root = sRoot.get();
+        View root = resolveRoot();
         if (root == null) {
             return null;
         }
@@ -136,7 +226,7 @@ public final class GlassUI {
     }
 
     static View topBar() {
-        View root = sRoot.get();
+        View root = resolveRoot();
         if (root == null) {
             return null;
         }
@@ -190,6 +280,7 @@ public final class GlassUI {
         View progressView = field(root, ClassMethodKey.GLASS_FIELD_PROGRESS);
         ProgressBar progressBar =
                 progressView instanceof ProgressBar ? (ProgressBar) progressView : null;
+        View mask = field(root, ClassMethodKey.GLASS_FIELD_MASK);
         if (progressBar == null) {
             LogUtils.verbose(TAG + " 进度条字段缺失，加载进度线不可用");
         }
@@ -210,7 +301,7 @@ public final class GlassUI {
             root.setTag(GlassBarStyler.TAG_STATE, null);
         }
         GlassBarStyler.State state =
-                GlassBarStyler.attach(root, top, bottom, windowBg, progressBar);
+                GlassBarStyler.attach(root, top, bottom, windowBg, progressBar, mask);
         if (state != null) {
             LogUtils.log(TAG + " 已接管工具条: top=" + typeOf(top) + ", bottom=" + typeOf(bottom));
         } else {

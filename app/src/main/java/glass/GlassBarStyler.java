@@ -19,6 +19,9 @@ import mapping.ViaClassMapping;
 import utils.LogUtils;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,7 +32,9 @@ public final class GlassBarStyler {
 
     static final int TAG_STATE = 0x7F0F0001;
     private static volatile float sSearchProgress;
+    private static volatile boolean sSearchAnchorTop;
     private static final int TAG_COLUMN = 0x7F0F0005;
+    private static final int TAG_DIVIDER_BACKUP = 0x7F0F0007;
     private static final String TAG = "[BetterVia][Glass]";
 
     public static final class State {
@@ -39,6 +44,12 @@ public final class GlassBarStyler {
         final WeakReference<ViewGroup> parent;
         final WeakReference<View> windowBg;
         final WeakReference<ProgressBar> progressBar;
+        final WeakReference<View> mask;
+        ViewGroup.LayoutParams maskOriginParams;
+        int maskPadLeft = Integer.MIN_VALUE;
+        int maskPadTop = Integer.MIN_VALUE;
+        int maskPadRight = Integer.MIN_VALUE;
+        int maskPadBottom = Integer.MIN_VALUE;
         final GlassBar topBar;
         final GlassBar bottomBar;
         GlassBar rimBar;
@@ -51,6 +62,8 @@ public final class GlassBarStyler {
         final List<ViewGroup.LayoutParams> bottomParams = new ArrayList<ViewGroup.LayoutParams>();
         boolean parentClipChildren;
         boolean parentClipPadding;
+        boolean topHiddenBeforeSearch;
+        boolean bottomHiddenBeforeSearch;
         ViewTreeObserver.OnPreDrawListener listener;
 
         int configRevision = -1;
@@ -80,6 +93,8 @@ public final class GlassBarStyler {
         int appliedTopShadow = Integer.MIN_VALUE;
         int appliedBottomShadow = Integer.MIN_VALUE;
         int appliedInk = Integer.MIN_VALUE;
+        WeakReference<View> topChildHeightOwner;
+        int topChildHeightApplied = -1;
 
         State(
                 View root,
@@ -89,13 +104,15 @@ public final class GlassBarStyler {
                 View windowBg,
                 GlassBar topBar,
                 GlassBar bottomBar,
-                ProgressBar progressBar) {
+                ProgressBar progressBar,
+                View mask) {
             this.root = new WeakReference<View>(root);
             this.topNative = new WeakReference<View>(topNative);
             this.bottomNative = new WeakReference<View>(bottomNative);
             this.parent = new WeakReference<ViewGroup>(parent);
             this.windowBg = new WeakReference<View>(windowBg);
             this.progressBar = new WeakReference<ProgressBar>(progressBar);
+            this.mask = new WeakReference<View>(mask);
             this.topBar = topBar;
             this.bottomBar = bottomBar;
         }
@@ -104,7 +121,12 @@ public final class GlassBarStyler {
     private GlassBarStyler() {}
 
     public static State attach(
-            View root, View topNative, View bottomNative, View windowBg, ProgressBar progressBar) {
+            View root,
+            View topNative,
+            View bottomNative,
+            View windowBg,
+            ProgressBar progressBar,
+            View mask) {
         if (root == null || topNative == null || bottomNative == null) {
             return null;
         }
@@ -133,7 +155,9 @@ public final class GlassBarStyler {
                         windowBg,
                         topBar,
                         bottomBar,
-                        progressBar);
+                        progressBar,
+                        mask);
+        expandMask(state, mask);
         state.parentClipChildren = parent.getClipChildren();
         state.parentClipPadding = parent.getClipToPadding();
         moveChildren(state, true);
@@ -184,6 +208,7 @@ public final class GlassBarStyler {
             return;
         }
         sSearchProgress = 0f;
+        sSearchAnchorTop = false;
         releaseProgressHook(state);
         if (state.bottomShadow != null) {
             View root = state.root.get();
@@ -209,6 +234,7 @@ public final class GlassBarStyler {
             }
         }
         state.listener = null;
+        restoreMask(state);
         restoreChildren(state, true);
         restoreChildren(state, false);
         View engine = state.engineBar == null ? null : state.engineBar.get();
@@ -226,6 +252,66 @@ public final class GlassBarStyler {
             parent.setClipChildren(state.parentClipChildren);
             parent.setClipToPadding(state.parentClipPadding);
         }
+    }
+
+    private static void expandMask(State state, View mask) {
+        if (mask == null) {
+            return;
+        }
+        try {
+            state.maskOriginParams = mask.getLayoutParams();
+            RelativeLayout.LayoutParams lp =
+                    new RelativeLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT);
+            mask.setLayoutParams(lp);
+            syncMask(state);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void syncMask(State state) {
+        View mask = state.mask == null ? null : state.mask.get();
+        if (mask == null || state.maskOriginParams == null) {
+            return;
+        }
+        View parentView = mask.getParent() instanceof View ? (View) mask.getParent() : null;
+        if (!(parentView instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup parent = (ViewGroup) parentView;
+        int l = parent.getPaddingLeft();
+        int t = parent.getPaddingTop();
+        int r = parent.getPaddingRight();
+        int b = parent.getPaddingBottom();
+        if (l == state.maskPadLeft
+                && t == state.maskPadTop
+                && r == state.maskPadRight
+                && b == state.maskPadBottom) {
+            return;
+        }
+        state.maskPadLeft = l;
+        state.maskPadTop = t;
+        state.maskPadRight = r;
+        state.maskPadBottom = b;
+        ViewGroup.LayoutParams raw = mask.getLayoutParams();
+        if (raw instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) raw;
+            lp.setMargins(-l, -t, -r, -b);
+            mask.setLayoutParams(lp);
+        }
+    }
+
+    private static void restoreMask(State state) {
+        View mask = state.mask == null ? null : state.mask.get();
+        if (mask == null || state.maskOriginParams == null) {
+            return;
+        }
+        try {
+            mask.setLayoutParams(state.maskOriginParams);
+        } catch (Throwable ignored) {
+        }
+        state.maskOriginParams = null;
     }
 
     public static void sync(State state) {
@@ -251,6 +337,7 @@ public final class GlassBarStyler {
                 parent.setClipToPadding(false);
             }
         }
+        syncMask(state);
         View windowBg = state.windowBg == null ? null : state.windowBg.get();
         if (windowBg != null && windowBg.getBackground() != null) {
             windowBg.setBackground(null);
@@ -490,6 +577,9 @@ public final class GlassBarStyler {
             } else if (childView.getBackground() != null) {
                 childView.setBackground(null);
             }
+            if (childView.getTag(TAG_DIVIDER_HIDDEN) != null) {
+                childView.setWillNotDraw(true);
+            }
             if (childView.getTag(TAG_COLUMN) != null && childView instanceof ViewGroup) {
                 ViewGroup column = (ViewGroup) childView;
                 for (int j = 0; j < column.getChildCount(); j++) {
@@ -499,6 +589,32 @@ public final class GlassBarStyler {
                     } else if (row.getBackground() != null) {
                         row.setBackground(null);
                     }
+                    if (row.getTag(TAG_DIVIDER_HIDDEN) != null) {
+                        row.setWillNotDraw(true);
+                    }
+                }
+            }
+        }
+        if (top && bar.getChildCount() == 1 && nativeBar.getHeight() > 0) {
+            View topChild = bar.getChildAt(0);
+            int nativeH = nativeBar.getHeight();
+            ViewGroup.LayoutParams childLp = topChild.getLayoutParams();
+            if (childLp != null) {
+                boolean owned =
+                        state.topChildHeightOwner != null
+                                && state.topChildHeightOwner.get() == topChild
+                                && state.topChildHeightApplied > 0;
+                if (owned) {
+                    if (childLp.height != nativeH) {
+                        childLp.height = nativeH;
+                        topChild.setLayoutParams(childLp);
+                        state.topChildHeightApplied = nativeH;
+                    }
+                } else if (childLp.height != nativeH && topChild.getHeight() > nativeH) {
+                    childLp.height = nativeH;
+                    topChild.setLayoutParams(childLp);
+                    state.topChildHeightOwner = new WeakReference<View>(topChild);
+                    state.topChildHeightApplied = nativeH;
                 }
             }
         }
@@ -556,11 +672,18 @@ public final class GlassBarStyler {
             lp.bottomMargin = bottomMargin;
             bar.setLayoutParams(lp);
         }
-        float search = top ? 0f : sSearchProgress;
-        if (!top && search <= 0f) {
-            sBarHiddenBeforeSearch = isBarHidden(nativeBar, bar);
+        boolean onSearchSide = (top == sSearchAnchorTop);
+        float search = onSearchSide ? sSearchProgress : 0f;
+        boolean hiddenBefore = top ? state.topHiddenBeforeSearch : state.bottomHiddenBeforeSearch;
+        if (onSearchSide && search <= 0f) {
+            hiddenBefore = isBarHidden(nativeBar, bar);
+            if (top) {
+                state.topHiddenBeforeSearch = hiddenBefore;
+            } else {
+                state.bottomHiddenBeforeSearch = hiddenBefore;
+            }
         }
-        float fade = top || sBarHiddenBeforeSearch ? 0f : search;
+        float fade = hiddenBefore ? 0f : search;
         if (fade > 0f && bar.getChildCount() > 0) {
             bar.setVisibility(fade < 0.999f ? View.VISIBLE : View.INVISIBLE);
         } else {
@@ -582,8 +705,6 @@ public final class GlassBarStyler {
             ensureShadowLayer(state, bar);
         }
     }
-
-    private static boolean sBarHiddenBeforeSearch;
 
     private static boolean isBarHidden(View nativeBar, GlassBar bar) {
         if (nativeBar.getVisibility() != View.VISIBLE || bar.getVisibility() != View.VISIBLE) {
@@ -618,6 +739,11 @@ public final class GlassBarStyler {
     }
 
     static void setSearchProgress(float progress) {
+        setSearchProgress(progress, false);
+    }
+
+    static void setSearchProgress(float progress, boolean anchorTop) {
+        sSearchAnchorTop = anchorTop;
         sSearchProgress = Math.max(0f, Math.min(1f, progress));
     }
 
@@ -759,8 +885,117 @@ public final class GlassBarStyler {
             }
             Context barCtx = bar.getContext();
             GlassPalette.tint(bar, GlassPalette.ink(barCtx), GlassPalette.hint(barCtx));
+            hideBuiltInDividers(bar);
         } catch (Throwable t) {
             LogUtils.log("[BetterVia][Glass] 搬移失败: " + t);
+        }
+    }
+
+    private static void hideBuiltInDividers(ViewGroup bar) {
+        if (bar == null) {
+            return;
+        }
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            hideBuiltInDivider(child);
+            if (child.getTag(TAG_COLUMN) != null && child instanceof ViewGroup) {
+                ViewGroup column = (ViewGroup) child;
+                for (int j = 0; j < column.getChildCount(); j++) {
+                    hideBuiltInDivider(column.getChildAt(j));
+                }
+            }
+        }
+    }
+
+    private static final int TAG_DIVIDER_HIDDEN = 0x7F0F0008;
+
+    private static void hideBuiltInDivider(View child) {
+        if (child == null) {
+            return;
+        }
+        try {
+            Method setter = null;
+            try {
+                setter = child.getClass().getMethod("setDividerColor", int.class);
+                setter.setAccessible(true);
+            } catch (Throwable ignored) {
+            }
+            if (setter == null) {
+                return;
+            }
+            Field field = findSingleIntField(child);
+            if (child.getTag(TAG_DIVIDER_BACKUP) == null && field != null) {
+                try {
+                    child.setTag(TAG_DIVIDER_BACKUP, Integer.valueOf(field.getInt(child)));
+                } catch (Throwable ignored) {
+                }
+            }
+            if (setter != null) {
+                setter.invoke(child, Integer.valueOf(0));
+            }
+            if (field != null) {
+                field.setInt(child, 0);
+            }
+            child.setTag(TAG_DIVIDER_HIDDEN, Boolean.TRUE);
+            child.setWillNotDraw(true);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static Field findSingleIntField(View child) {
+        try {
+            Field found = null;
+            for (Class<?> c = child.getClass();
+                    c != null && c != Object.class;
+                    c = c.getSuperclass()) {
+                Field[] fields = c.getDeclaredFields();
+                for (int i = 0; i < fields.length; i++) {
+                    Field field = fields[i];
+                    if (Modifier.isStatic(field.getModifiers()) || field.getType() != int.class) {
+                        continue;
+                    }
+                    if (found != null) {
+                        return null;
+                    }
+                    found = field;
+                }
+            }
+            if (found != null) {
+                found.setAccessible(true);
+            }
+            return found;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void restoreBuiltInDivider(View child) {
+        if (child == null) {
+            return;
+        }
+        Object tag = child.getTag(TAG_DIVIDER_BACKUP);
+        if (tag instanceof Integer) {
+            try {
+                Method setter = null;
+                try {
+                    setter = child.getClass().getMethod("setDividerColor", int.class);
+                    setter.setAccessible(true);
+                } catch (Throwable ignored) {
+                }
+                if (setter != null) {
+                    setter.invoke(child, tag);
+                }
+                Field field = findSingleIntField(child);
+                if (field != null) {
+                    field.setInt(child, ((Integer) tag).intValue());
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        child.setTag(TAG_DIVIDER_BACKUP, null);
+        if (child.getTag(TAG_DIVIDER_HIDDEN) != null) {
+            child.setTag(TAG_DIVIDER_HIDDEN, null);
+            child.setWillNotDraw(false);
         }
     }
 
@@ -837,6 +1072,7 @@ public final class GlassBarStyler {
             try {
                 detachFromParent(child);
                 GlassPalette.clearTint(child);
+                restoreBuiltInDivider(child);
                 if (lp != null) {
                     child.setLayoutParams(lp);
                 }

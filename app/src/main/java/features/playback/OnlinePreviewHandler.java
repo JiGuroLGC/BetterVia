@@ -5,9 +5,12 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Typeface;
+import android.graphics.drawable.*;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,22 +18,35 @@ import android.text.TextUtils;
 import android.util.Base64;
 import android.util.TypedValue;
 import android.view.*;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.Animation;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Interpolator;
 import android.view.animation.TranslateAnimation;
 import android.webkit.*;
 import android.widget.*;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
 
+import glass.*;
+
 import i18n.LocalizedStringProvider;
+
+import ui.SettingsUI;
+import ui.ViaIconLoader;
+import ui.ViaSystemUi;
 
 import utils.ColorUtils;
 import utils.DimenUtils;
 import utils.LogUtils;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +64,9 @@ public class OnlinePreviewHandler {
     private static final List<View> previewOverlays = new ArrayList<View>();
     private static final List<Handler> dismissHandlerList = new ArrayList<Handler>();
     private static final int DISPLAY_DURATION = 8000;
+
+    private static final int PREVIEW_SLIDE_DISTANCE_DP = 156;
+    private static final long PREVIEW_TRANSITION_DURATION_MS = 220;
 
     private static String lastDetectedUrl = "";
 
@@ -527,78 +546,59 @@ public class OnlinePreviewHandler {
                 new Runnable() {
                     @Override
                     public void run() {
+                        final boolean[] cancelable = new boolean[1];
+                        final PreviewTransition[] transitionRef = new PreviewTransition[1];
                         final Dialog dialog =
-                                new Dialog(act, android.R.style.Theme_NoTitleBar_Fullscreen);
+                                new Dialog(act, android.R.style.Theme_Translucent_NoTitleBar) {
+                                    @Override
+                                    public void onBackPressed() {
+                                        if (!cancelable[0] || transitionRef[0] == null) {
+                                            return;
+                                        }
+                                        transitionRef[0].runExit();
+                                    }
+                                };
                         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
                         dialog.setCancelable(false);
 
                         final int bgColor = ColorUtils.getBgColor(act);
                         final int textColor = ColorUtils.getTextColor(act);
                         final int hintColor = ColorUtils.getHintColor(act);
-                        final int itemBgColor = ColorUtils.getItemBgColor(act);
                         final String dialogTitle = getPreviewTitle(act, fileType);
+                        boolean glassOn = false;
+                        try {
+                            glassOn = GlassPrefs.isEnabled(ctx);
+                        } catch (Throwable ignored) {
+                        }
+                        final boolean glassFinal = glassOn;
 
                         LinearLayout rootLayout = new LinearLayout(act);
                         rootLayout.setOrientation(LinearLayout.VERTICAL);
                         rootLayout.setBackgroundColor(bgColor);
-
-                        RelativeLayout titleBar = new RelativeLayout(act);
-                        titleBar.setBackgroundColor(itemBgColor);
-                        titleBar.setPadding(
-                                DimenUtils.dp(act, 16),
-                                DimenUtils.dp(act, 12),
-                                DimenUtils.dp(act, 16),
-                                DimenUtils.dp(act, 12));
-
-                        ImageButton backButton = new ImageButton(act);
-                        backButton.setImageResource(android.R.drawable.ic_menu_revert);
-                        backButton.setBackgroundResource(android.R.color.transparent);
-                        backButton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                        backButton.setPadding(
-                                DimenUtils.dp(act, 8),
-                                DimenUtils.dp(act, 8),
-                                DimenUtils.dp(act, 8),
-                                DimenUtils.dp(act, 8));
-                        backButton.setColorFilter(textColor);
-                        RelativeLayout.LayoutParams backLp =
-                                new RelativeLayout.LayoutParams(
-                                        DimenUtils.dp(act, 48), DimenUtils.dp(act, 48));
-                        backLp.addRule(RelativeLayout.ALIGN_PARENT_LEFT);
-                        backLp.addRule(RelativeLayout.CENTER_VERTICAL);
-                        titleBar.addView(backButton, backLp);
-
-                        TextView titleText = new TextView(act);
-                        titleText.setText(dialogTitle);
-                        titleText.setTextColor(textColor);
-                        titleText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-                        titleText.setTypeface(null, android.graphics.Typeface.BOLD);
-                        titleText.setEllipsize(TextUtils.TruncateAt.END);
-                        titleText.setSingleLine(true);
-                        RelativeLayout.LayoutParams titleLp =
-                                new RelativeLayout.LayoutParams(
-                                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                                        ViewGroup.LayoutParams.WRAP_CONTENT);
-                        titleLp.addRule(RelativeLayout.CENTER_IN_PARENT);
-                        titleBar.addView(titleText, titleLp);
-
-                        ImageButton refreshButton = new ImageButton(act);
-                        refreshButton.setImageResource(android.R.drawable.ic_menu_rotate);
-                        refreshButton.setBackgroundResource(android.R.color.transparent);
-                        refreshButton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                        refreshButton.setPadding(
-                                DimenUtils.dp(act, 8),
-                                DimenUtils.dp(act, 8),
-                                DimenUtils.dp(act, 8),
-                                DimenUtils.dp(act, 8));
-                        refreshButton.setColorFilter(textColor);
-                        RelativeLayout.LayoutParams refreshLp =
-                                new RelativeLayout.LayoutParams(
-                                        DimenUtils.dp(act, 48), DimenUtils.dp(act, 48));
-                        refreshLp.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
-                        refreshLp.addRule(RelativeLayout.CENTER_VERTICAL);
-                        titleBar.addView(refreshButton, refreshLp);
-
-                        rootLayout.addView(titleBar);
+                        rootLayout.setClipChildren(false);
+                        rootLayout.setClipToPadding(false);
+                        final PreviewScrimView previewScrim = new PreviewScrimView(act);
+                        final PreviewTransition transition =
+                                new PreviewTransition(
+                                        act, dialog, rootLayout, cancelable, previewScrim);
+                        transitionRef[0] = transition;
+                        transition.prepareEnter();
+                        rootLayout.setOnApplyWindowInsetsListener(
+                                new View.OnApplyWindowInsetsListener() {
+                                    @Override
+                                    public WindowInsets onApplyWindowInsets(
+                                            View v, WindowInsets insets) {
+                                        try {
+                                            v.setPadding(
+                                                    0,
+                                                    insets.getSystemWindowInsetTop(),
+                                                    0,
+                                                    insets.getSystemWindowInsetBottom());
+                                        } catch (Throwable ignored) {
+                                        }
+                                        return insets;
+                                    }
+                                });
 
                         final FrameLayout webviewContainer = new FrameLayout(act);
                         final WebView webView = new WebView(act);
@@ -650,7 +650,7 @@ public class OnlinePreviewHandler {
                         final TextView overlayLabel = new TextView(act);
                         overlayLabel.setText(
                                 LocalizedStringProvider.getInstance()
-                                        .get(ctx, "online_preview_preparing"));
+                                        .get(act, "online_preview_preparing"));
                         overlayLabel.setTextColor(textColor);
                         overlayLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
                         overlayLabel.setGravity(Gravity.CENTER);
@@ -688,27 +688,83 @@ public class OnlinePreviewHandler {
                         ppLp.gravity = Gravity.TOP;
                         webviewContainer.addView(progressBar, ppLp);
 
+                        final boolean[] hasError = new boolean[1];
+                        final GlassBar[] glassBarRef = new GlassBar[1];
+                        View topBar =
+                                buildPreviewTopBar(
+                                        act,
+                                        dialogTitle,
+                                        textColor,
+                                        glassFinal,
+                                        new View.OnClickListener() {
+                                            @Override
+                                            public void onClick(View v) {
+                                                transition.runExit();
+                                            }
+                                        },
+                                        new View.OnClickListener() {
+                                            @Override
+                                            public void onClick(View v) {
+                                                hasError[0] = false;
+                                                progressBar.setVisibility(View.GONE);
+                                                if (glassBarRef[0] != null) {
+                                                    glassBarRef[0].hideLoadProgress();
+                                                }
+                                                webView.setVisibility(View.VISIBLE);
+                                                webView.reload();
+                                            }
+                                        },
+                                        glassBarRef);
+                        rootLayout.addView(topBar);
                         rootLayout.addView(
                                 webviewContainer,
                                 new LinearLayout.LayoutParams(
                                         ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-                        dialog.setContentView(rootLayout);
+                        FrameLayout dialogRoot = new FrameLayout(act);
+                        dialogRoot.addView(
+                                rootLayout,
+                                new FrameLayout.LayoutParams(
+                                        ViewGroup.LayoutParams.MATCH_PARENT,
+                                        ViewGroup.LayoutParams.MATCH_PARENT));
+                        dialogRoot.addView(
+                                previewScrim,
+                                new FrameLayout.LayoutParams(
+                                        ViewGroup.LayoutParams.MATCH_PARENT,
+                                        ViewGroup.LayoutParams.MATCH_PARENT));
+                        dialog.setContentView(dialogRoot);
                         Window win = dialog.getWindow();
                         if (win != null) {
-                            win.setBackgroundDrawableResource(android.R.color.transparent);
+                            win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
                             win.setGravity(Gravity.CENTER);
                             win.setLayout(
                                     ViewGroup.LayoutParams.MATCH_PARENT,
                                     ViewGroup.LayoutParams.MATCH_PARENT);
+                            win.setDimAmount(0f);
+                            win.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                                 win.addFlags(
                                         WindowManager.LayoutParams
                                                 .FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
                             }
                             win.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+                            if (Build.VERSION.SDK_INT < 30) {
+                                win.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+                            }
                         }
                         dialog.show();
+                        transition.playEnter();
+                        if (win != null) {
+                            try {
+                                ViaSystemUi.applyFullscreenModule(win, false);
+                            } catch (Throwable ignored) {
+                            }
+                            try {
+                                SettingsUI.applyViaSystemBarColor(act, win);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        registerPreviewBack(transition);
 
                         final class OverlayUpdater {
                             void update(int pct) {
@@ -717,7 +773,6 @@ public class OnlinePreviewHandler {
                         }
                         final OverlayUpdater overlayUpdater = new OverlayUpdater();
 
-                        final boolean[] hasError = new boolean[1];
                         webView.setWebViewClient(
                                 new WebViewClient() {
                                     @Override
@@ -735,6 +790,9 @@ public class OnlinePreviewHandler {
                                         if (request != null && request.isForMainFrame()) {
                                             hasError[0] = true;
                                             webView.setVisibility(View.INVISIBLE);
+                                            if (glassBarRef[0] != null) {
+                                                glassBarRef[0].hideLoadProgress();
+                                            }
                                             showErrorOnOverlay(
                                                     loadingOverlay,
                                                     progressBar,
@@ -749,7 +807,7 @@ public class OnlinePreviewHandler {
                                                                     .get(
                                                                             act,
                                                                             "online_preview_error_network"));
-                                            dialog.setCancelable(true);
+                                            cancelable[0] = true;
                                         }
                                     }
 
@@ -763,6 +821,9 @@ public class OnlinePreviewHandler {
                                                 view, errorCode, description, failingUrl);
                                         hasError[0] = true;
                                         webView.setVisibility(View.INVISIBLE);
+                                        if (glassBarRef[0] != null) {
+                                            glassBarRef[0].hideLoadProgress();
+                                        }
                                         showErrorOnOverlay(
                                                 loadingOverlay,
                                                 progressBar,
@@ -772,7 +833,7 @@ public class OnlinePreviewHandler {
                                                 overlayPercent,
                                                 act,
                                                 description);
-                                        dialog.setCancelable(true);
+                                        cancelable[0] = true;
                                     }
 
                                     @Override
@@ -788,6 +849,9 @@ public class OnlinePreviewHandler {
                                                     errorResponse != null
                                                             ? errorResponse.getStatusCode()
                                                             : 0;
+                                            if (glassBarRef[0] != null) {
+                                                glassBarRef[0].hideLoadProgress();
+                                            }
                                             showErrorOnOverlay(
                                                     loadingOverlay,
                                                     progressBar,
@@ -803,7 +867,7 @@ public class OnlinePreviewHandler {
                                                                     ? errorResponse
                                                                             .getReasonPhrase()
                                                                     : ""));
-                                            dialog.setCancelable(true);
+                                            cancelable[0] = true;
                                         }
                                     }
 
@@ -816,7 +880,10 @@ public class OnlinePreviewHandler {
                                                     .alpha(0f)
                                                     .setDuration(300)
                                                     .start();
-                                            dialog.setCancelable(true);
+                                            if (glassBarRef[0] != null) {
+                                                glassBarRef[0].setLoadProgress(1f);
+                                            }
+                                            cancelable[0] = true;
                                         }
                                     }
                                 });
@@ -824,30 +891,17 @@ public class OnlinePreviewHandler {
                                 new WebChromeClient() {
                                     @Override
                                     public void onProgressChanged(WebView view, int newProgress) {
-                                        if (newProgress < 100) {
+                                        if (glassBarRef[0] != null) {
+                                            progressBar.setVisibility(View.GONE);
+                                            glassBarRef[0].setLoadProgress(
+                                                    newProgress >= 100 ? 1f : newProgress / 100f);
+                                        } else if (newProgress < 100) {
                                             progressBar.setVisibility(View.VISIBLE);
                                             progressBar.setProgress(newProgress);
                                         } else {
                                             progressBar.setVisibility(View.GONE);
                                         }
                                         overlayUpdater.update(newProgress);
-                                    }
-                                });
-
-                        backButton.setOnClickListener(
-                                new View.OnClickListener() {
-                                    @Override
-                                    public void onClick(View v) {
-                                        dialog.dismiss();
-                                    }
-                                });
-                        refreshButton.setOnClickListener(
-                                new View.OnClickListener() {
-                                    @Override
-                                    public void onClick(View v) {
-                                        hasError[0] = false;
-                                        webView.setVisibility(View.VISIBLE);
-                                        webView.reload();
                                     }
                                 });
 
@@ -868,6 +922,9 @@ public class OnlinePreviewHandler {
                         } else {
                             hasError[0] = true;
                             webView.setVisibility(View.INVISIBLE);
+                            if (glassBarRef[0] != null) {
+                                glassBarRef[0].hideLoadProgress();
+                            }
                             showErrorOnOverlay(
                                     loadingOverlay,
                                     progressBar,
@@ -878,10 +935,607 @@ public class OnlinePreviewHandler {
                                     act,
                                     LocalizedStringProvider.getInstance()
                                             .get(act, "online_preview_error_parse"));
-                            dialog.setCancelable(true);
+                            cancelable[0] = true;
                         }
                     }
                 });
+    }
+
+    private static final class PreviewTransition {
+        private static final int SCRIM_ALPHA = 0x40;
+        private static final int MAX_STEP_PERCENT = 12;
+        private static final Interpolator QUINTIC_EASE_OUT =
+                new Interpolator() {
+                    @Override
+                    public float getInterpolation(float t) {
+                        float x = t - 1f;
+                        return x * x * x * x * x + 1f;
+                    }
+                };
+
+        final Activity act;
+        final Dialog dialog;
+        final View content;
+        final boolean[] cancelable;
+        final PreviewScrimView scrim;
+        final boolean[] exitStarted = new boolean[1];
+        private Choreographer.FrameCallback frameCallback;
+
+        PreviewTransition(
+                Activity act,
+                Dialog dialog,
+                View content,
+                boolean[] cancelable,
+                PreviewScrimView scrim) {
+            this.act = act;
+            this.dialog = dialog;
+            this.content = content;
+            this.cancelable = cancelable;
+            this.scrim = scrim;
+        }
+
+        void prepareEnter() {
+            content.setTranslationX(DimenUtils.dp(act, PREVIEW_SLIDE_DISTANCE_DP));
+            content.setAlpha(0f);
+            setScrimCoverage(0f, 0);
+        }
+
+        void playEnter() {
+            content.animate()
+                    .translationX(0f)
+                    .alpha(1f)
+                    .setDuration(PREVIEW_TRANSITION_DURATION_MS)
+                    .setInterpolator(new AccelerateDecelerateInterpolator())
+                    .start();
+        }
+
+        void runExit() {
+            if (exitStarted[0] || dialog == null || !dialog.isShowing()) {
+                return;
+            }
+            exitStarted[0] = true;
+            if (act == null || act.isFinishing() || act.isDestroyed()) {
+                safeDismiss();
+                return;
+            }
+            cancelFrame();
+            content.animate().cancel();
+            startFrame(
+                    content.getTranslationX(),
+                    DimenUtils.dp(act, PREVIEW_SLIDE_DISTANCE_DP),
+                    content.getAlpha(),
+                    0f,
+                    PREVIEW_TRANSITION_DURATION_MS,
+                    new AccelerateInterpolator(),
+                    false,
+                    true);
+        }
+
+        void beginDrag() {
+            if (exitStarted[0] || content == null) {
+                return;
+            }
+            cancelFrame();
+            content.animate().cancel();
+            setScrimCoverage(0f, SCRIM_ALPHA);
+        }
+
+        void dragTo(float progress) {
+            if (exitStarted[0] || content == null) {
+                return;
+            }
+            float p = Math.max(0f, Math.min(1f, progress));
+            cancelFrame();
+            float dx = p * (content.getWidth() > 0 ? content.getWidth() : 1);
+            content.setAlpha(1f);
+            content.setTranslationX(dx);
+            updateScrimForDx(dx);
+        }
+
+        void cancelDrag() {
+            if (exitStarted[0] || content == null) {
+                return;
+            }
+            float fromX = content.getTranslationX();
+            if (fromX <= 0f) {
+                clearScrim();
+                return;
+            }
+            startFrame(
+                    fromX, 0f, 1f, 1f, computeSettleDuration(fromX), QUINTIC_EASE_OUT, true, false);
+        }
+
+        void commitDrag() {
+            if (exitStarted[0] || dialog == null || !dialog.isShowing()) {
+                return;
+            }
+            if (!cancelable[0]) {
+                cancelDrag();
+                return;
+            }
+            exitStarted[0] = true;
+            if (act == null || act.isFinishing() || act.isDestroyed()) {
+                safeDismiss();
+                return;
+            }
+            float off = (content.getWidth() > 0 ? content.getWidth() : 1) + 10f;
+            startFrame(
+                    content.getTranslationX(),
+                    off,
+                    1f,
+                    1f,
+                    computeSettleDuration(off),
+                    QUINTIC_EASE_OUT,
+                    true,
+                    true);
+        }
+
+        private int computeSettleDuration(float delta) {
+            int w = content.getWidth() > 0 ? content.getWidth() : 1;
+            int minFling = ViewConfiguration.get(act).getScaledMinimumFlingVelocity();
+            int dur = (int) Math.round((Math.abs(delta) / Math.max(1, minFling) + 1f) * 256f);
+            return Math.min(600, Math.max(0, dur));
+        }
+
+        private void startFrame(
+                final float fromX,
+                final float toX,
+                final float fromAlpha,
+                final float toAlpha,
+                final long durationMs,
+                final Interpolator interpolator,
+                final boolean scrimFollow,
+                final boolean dismissAfter) {
+            cancelFrame();
+            final Choreographer choreographer = Choreographer.getInstance();
+            final long durationNanos = Math.max(1L, durationMs) * 1000000L;
+            final long[] startNanos = new long[1];
+            final float[] lastStep = new float[1];
+            Choreographer.FrameCallback callback =
+                    new Choreographer.FrameCallback() {
+                        @Override
+                        public void doFrame(long frameTimeNanos) {
+                            if (startNanos[0] == 0L) {
+                                startNanos[0] = frameTimeNanos;
+                            }
+                            float raw = (frameTimeNanos - startNanos[0]) / (float) durationNanos;
+                            if (raw > 1f) {
+                                raw = 1f;
+                            }
+                            float maxStep = MAX_STEP_PERCENT / 100f;
+                            if (raw - lastStep[0] > maxStep) {
+                                raw = lastStep[0] + maxStep;
+                            }
+                            lastStep[0] = raw;
+                            boolean finished = raw >= 1f;
+                            float eased = interpolator.getInterpolation(raw);
+                            float x = fromX + (toX - fromX) * eased;
+                            content.setTranslationX(x);
+                            content.setAlpha(fromAlpha + (toAlpha - fromAlpha) * eased);
+                            if (scrimFollow) {
+                                updateScrimForDx(x);
+                            } else if (finished) {
+                                clearScrim();
+                            }
+                            if (!finished) {
+                                choreographer.postFrameCallback(this);
+                            } else {
+                                frameCallback = null;
+                                if (dismissAfter) {
+                                    safeDismiss();
+                                }
+                            }
+                        }
+                    };
+            frameCallback = callback;
+            choreographer.postFrameCallback(callback);
+        }
+
+        private void updateScrimForDx(float dx) {
+            if (scrim == null) {
+                return;
+            }
+            int w =
+                    scrim.getWidth() > 0
+                            ? scrim.getWidth()
+                            : (content.getWidth() > 0 ? content.getWidth() : 1);
+            float p = Math.max(0f, Math.min(1f, dx / w));
+            int a = (int) (SCRIM_ALPHA * (1f - p));
+            setScrimCoverage(Math.min(w, Math.max(0f, dx)), a);
+        }
+
+        private void setScrimCoverage(float dx, int alpha) {
+            if (scrim != null) {
+                scrim.setCoverage(dx, alpha);
+            }
+        }
+
+        private void clearScrim() {
+            setScrimCoverage(0f, 0);
+        }
+
+        private void cancelFrame() {
+            if (frameCallback != null) {
+                try {
+                    Choreographer.getInstance().removeFrameCallback(frameCallback);
+                } catch (Throwable ignored) {
+                }
+                frameCallback = null;
+            }
+        }
+
+        void safeDismiss() {
+            cancelFrame();
+            try {
+                dialog.dismiss();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static final class PreviewScrimView extends View {
+        private float coverDx;
+        private int coverAlpha;
+
+        PreviewScrimView(Context c) {
+            super(c);
+            setClickable(false);
+            setFocusable(false);
+            setWillNotDraw(false);
+        }
+
+        void setCoverage(float dx, int alpha) {
+            coverDx = dx;
+            coverAlpha = alpha;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (coverAlpha <= 0 || coverDx <= 0f) {
+                return;
+            }
+            int w = (int) Math.min(getWidth(), coverDx);
+            if (w <= 0) {
+                return;
+            }
+            canvas.save();
+            canvas.clipRect(0, 0, w, getHeight());
+            canvas.drawARGB(coverAlpha, 0, 0, 0);
+            canvas.restore();
+        }
+    }
+
+    private static void registerPreviewBack(final PreviewTransition transition) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || transition == null
+                || transition.dialog == null) {
+            return;
+        }
+        boolean animated = false;
+        try {
+            animated = SettingsUI.isViaPredictiveBackEnabled(transition.act);
+        } catch (Throwable ignored) {
+        }
+        Object callback = null;
+        if (animated && Build.VERSION.SDK_INT >= 34) {
+            callback = createPreviewBackAnimationCallback(transition);
+        }
+        if (callback == null) {
+            callback =
+                    new OnBackInvokedCallback() {
+                        @Override
+                        public void onBackInvoked() {
+                            if (!transition.cancelable[0]) {
+                                return;
+                            }
+                            transition.runExit();
+                        }
+                    };
+        }
+        try {
+            transition
+                    .dialog
+                    .getOnBackInvokedDispatcher()
+                    .registerOnBackInvokedCallback(
+                            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                            (OnBackInvokedCallback) callback);
+        } catch (Throwable t) {
+            LogUtils.log("[BetterVia] 预览页注册返回回调失败: " + t);
+        }
+    }
+
+    private static Object createPreviewBackAnimationCallback(final PreviewTransition transition) {
+        try {
+            final Class<?> animCb = Class.forName("android.window.OnBackAnimationCallback");
+            return Proxy.newProxyInstance(
+                    OnlinePreviewHandler.class.getClassLoader(),
+                    new Class<?>[] {animCb},
+                    new InvocationHandler() {
+                        private Method getProgressMethod;
+                        private boolean active;
+
+                        @Override
+                        public Object invoke(Object proxy, Method method, Object[] args)
+                                throws Throwable {
+                            String name = method.getName();
+                            if ("onBackStarted".equals(name)) {
+                                active = transition.cancelable[0];
+                                if (active) {
+                                    transition.beginDrag();
+                                }
+                            } else if ("onBackProgressed".equals(name)) {
+                                if (!active) {
+                                    return null;
+                                }
+                                float progress = 1f;
+                                if (args != null && args.length > 0 && args[0] != null) {
+                                    try {
+                                        if (getProgressMethod == null) {
+                                            getProgressMethod =
+                                                    args[0].getClass().getMethod("getProgress");
+                                        }
+                                        progress =
+                                                ((Float) getProgressMethod.invoke(args[0]))
+                                                        .floatValue();
+                                    } catch (Throwable ignored) {
+                                    }
+                                }
+                                transition.dragTo(progress);
+                            } else if ("onBackCancelled".equals(name)) {
+                                if (active) {
+                                    transition.cancelDrag();
+                                }
+                                active = false;
+                            } else if ("onBackInvoked".equals(name)) {
+                                boolean wasActive = active;
+                                active = false;
+                                if (!transition.cancelable[0]) {
+                                    return null;
+                                }
+                                if (wasActive) {
+                                    transition.commitDrag();
+                                } else {
+                                    transition.runExit();
+                                }
+                            } else if ("toString".equals(name)) {
+                                return "BetterViaPreviewPredictiveBackCallback";
+                            } else if ("hashCode".equals(name)) {
+                                return Integer.valueOf(System.identityHashCode(proxy));
+                            } else if ("equals".equals(name)) {
+                                return Boolean.valueOf(
+                                        proxy
+                                                == (args != null && args.length > 0
+                                                        ? args[0]
+                                                        : null));
+                            }
+                            return null;
+                        }
+                    });
+        } catch (Throwable t) {
+            LogUtils.log("[BetterVia] 创建预览页预测性返回动画回调失败: " + t);
+            return null;
+        }
+    }
+
+    private static View buildPreviewTopBar(
+            final Activity act,
+            final String title,
+            final int textColor,
+            final boolean glass,
+            final View.OnClickListener onBack,
+            final View.OnClickListener onRefresh,
+            final GlassBar[] glassBarOut) {
+        Drawable backIcon = null;
+        try {
+            backIcon = ViaIconLoader.loadBackIcon(act);
+        } catch (Throwable ignored) {
+        }
+        int ink = textColor;
+        if (glass) {
+            try {
+                ink = GlassPalette.ink(act);
+            } catch (Throwable ignored) {
+            }
+            LinearLayout wrapper = new LinearLayout(act);
+            wrapper.setOrientation(LinearLayout.VERTICAL);
+            wrapper.setClipChildren(false);
+            wrapper.setClipToPadding(false);
+            wrapper.setPadding(
+                    GlassMetrics.dp(act, GlassPrefs.side(act)),
+                    GlassMetrics.dp(act, GlassPrefs.top(act)),
+                    GlassMetrics.dp(act, GlassPrefs.side(act)),
+                    GlassMetrics.dp(act, 8f));
+            GlassBar bar =
+                    new GlassBar(
+                            act,
+                            GlassMetrics.dp(act, GlassPrefs.radius(act)),
+                            GlassPath.curvature(GlassPrefs.curve(act)));
+            boolean unify = GlassPrefs.followTransparent(act);
+            bar.setSurfaceColor(
+                    unify
+                            ? GlassPalette.surfaceOpaque(act)
+                            : GlassPalette.alpha(
+                                    GlassPalette.surface(act), GlassPrefs.opacity(act)));
+            bar.setOutlineShadow(
+                    GlassMetrics.dp(act, GlassPrefs.shadowTopSize(act)),
+                    GlassPrefs.shadowTopDensity(act));
+            int inner = GlassMetrics.dp(act, 6f);
+            int vertical = inner + GlassMetrics.dp(act, GlassPrefs.topExtra(act));
+            bar.setPadding(inner, vertical, inner, vertical);
+            bar.setClipChildren(false);
+            bar.setClipToPadding(false);
+            LinearLayout row = new LinearLayout(act);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(GlassMetrics.dp(act, 48f));
+            ImageButton backButton = createPreviewBackButton(act, ink, backIcon, onBack);
+            row.addView(
+                    backButton,
+                    new LinearLayout.LayoutParams(
+                            GlassMetrics.dp(act, 48f), GlassMetrics.dp(act, 48f)));
+            TextView titleView = createPreviewTitle(act, title, ink);
+            row.addView(
+                    titleView,
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            View refreshButton = createPreviewRefreshButton(act, ink, onRefresh);
+            row.addView(
+                    refreshButton,
+                    refreshButton instanceof ImageButton
+                            ? new LinearLayout.LayoutParams(
+                                    GlassMetrics.dp(act, 48f), GlassMetrics.dp(act, 48f))
+                            : new LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            bar.addView(
+                    row,
+                    new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT));
+            wrapper.addView(
+                    bar,
+                    new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT));
+            if (glassBarOut != null) {
+                glassBarOut[0] = bar;
+            }
+            return wrapper;
+        }
+
+        LinearLayout wrapper = new LinearLayout(act);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+        wrapper.setBackgroundColor(ColorUtils.getBgColor(act));
+        LinearLayout titleBar = new LinearLayout(act);
+        titleBar.setOrientation(LinearLayout.HORIZONTAL);
+        titleBar.setGravity(Gravity.CENTER_VERTICAL);
+        titleBar.setLayoutParams(
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, DimenUtils.dp(act, 54)));
+        ImageButton backButton = createPreviewBackButton(act, ink, backIcon, onBack);
+        titleBar.addView(
+                backButton,
+                new LinearLayout.LayoutParams(
+                        DimenUtils.dp(act, 48), ViewGroup.LayoutParams.MATCH_PARENT));
+        TextView titleView = createPreviewTitle(act, title, ink);
+        titleBar.addView(
+                titleView,
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        View refreshButton = createPreviewRefreshButton(act, ink, onRefresh);
+        titleBar.addView(
+                refreshButton,
+                refreshButton instanceof ImageButton
+                        ? new LinearLayout.LayoutParams(
+                                DimenUtils.dp(act, 48), ViewGroup.LayoutParams.MATCH_PARENT)
+                        : new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT));
+        wrapper.addView(titleBar);
+        View divider = new View(act);
+        divider.setBackgroundColor(ColorUtils.getDividerColor(act));
+        int dividerPx =
+                Math.max(
+                        1,
+                        (int)
+                                TypedValue.applyDimension(
+                                        TypedValue.COMPLEX_UNIT_PX,
+                                        2,
+                                        act.getResources().getDisplayMetrics()));
+        wrapper.addView(
+                divider,
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dividerPx));
+        return wrapper;
+    }
+
+    private static ImageButton createPreviewBackButton(
+            Activity act, int tint, Drawable icon, View.OnClickListener listener) {
+        ImageButton button = new ImageButton(act);
+        if (icon != null) {
+            button.setImageDrawable(icon);
+        } else {
+            button.setImageResource(android.R.drawable.ic_menu_revert);
+        }
+        button.setBackground(createToolbarRipple(act));
+        button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int pad = DimenUtils.dp(act, 13);
+        button.setPadding(pad, 0, pad, 0);
+        button.setColorFilter(tint);
+        button.setOnClickListener(listener);
+        return button;
+    }
+
+    private static TextView createPreviewTitle(Activity act, String title, int ink) {
+        TextView titleView = new TextView(act);
+        titleView.setText(title);
+        titleView.setTextColor(ink);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        titleView.setTypeface(null, Typeface.BOLD);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        titleView.setGravity(Gravity.CENTER_VERTICAL);
+        return titleView;
+    }
+
+    private static View createPreviewRefreshButton(
+            Activity act, int ink, View.OnClickListener listener) {
+        String desc = LocalizedStringProvider.getInstance().get(act, "online_preview_refresh");
+        Drawable icon = null;
+        try {
+            icon = ViaIconLoader.loadRefreshIcon(act);
+        } catch (Throwable ignored) {
+        }
+        if (icon != null) {
+            ImageButton button = new ImageButton(act);
+            button.setImageDrawable(icon);
+            button.setBackground(createToolbarRipple(act));
+            button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            int pad = DimenUtils.dp(act, 13);
+            button.setPadding(pad, 0, pad, 0);
+            button.setColorFilter(ink);
+            button.setContentDescription(desc);
+            button.setOnClickListener(listener);
+            return button;
+        }
+        TextView btn = new TextView(act);
+        btn.setText(desc);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        btn.setTextColor(ink);
+        btn.setGravity(Gravity.CENTER);
+        btn.setSingleLine(true);
+        btn.setEllipsize(TextUtils.TruncateAt.END);
+        int pad = DimenUtils.dp(act, 16);
+        btn.setPadding(pad, pad, pad, pad);
+        btn.setMinWidth(DimenUtils.dp(act, 56));
+        btn.setMinHeight(DimenUtils.dp(act, 48));
+        GradientDrawable pressed = new GradientDrawable();
+        pressed.setShape(GradientDrawable.RECTANGLE);
+        pressed.setColor(ColorUtils.DIALOG_BUTTON_PRESSED_COLOR);
+        pressed.setCornerRadius(DimenUtils.dp(act, 18));
+        StateListDrawable sld = new StateListDrawable();
+        sld.addState(
+                new int[] {android.R.attr.state_pressed, android.R.attr.state_enabled}, pressed);
+        btn.setBackgroundDrawable(sld);
+        btn.setOnClickListener(listener);
+        return btn;
+    }
+
+    private static RippleDrawable createToolbarRipple(Activity act) {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(DimenUtils.dp(act, 18));
+        mask.setColor(Color.BLACK);
+        RippleDrawable ripple =
+                new RippleDrawable(
+                        ColorStateList.valueOf(ColorUtils.DIALOG_BUTTON_PRESSED_COLOR), null, mask);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                RippleDrawable.class
+                        .getMethod("setExitFadeDuration", int.class)
+                        .invoke(ripple, Integer.valueOf(300));
+            }
+        } catch (Throwable ignored) {
+        }
+        return ripple;
     }
 
     private static void findPercentTextView(View view, int percent) {

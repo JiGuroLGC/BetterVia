@@ -37,6 +37,9 @@ final class GlassSearchHost extends FrameLayout {
     private final GlassBar card;
     private final View row;
     private final View editField;
+    private final View extraEdit;
+    private final boolean anchorTop;
+    private boolean expandedForced;
     private final ViewGroup suggestions;
     private final int sidePx;
     private final int gapPx;
@@ -84,11 +87,15 @@ final class GlassSearchHost extends FrameLayout {
             ViewGroup suggestions,
             int sidePx,
             int gapPx,
-            boolean lightScrim) {
+            boolean lightScrim,
+            boolean anchorTop,
+            View extraEdit) {
         super(context);
         this.card = card;
         this.row = row;
         this.editField = editField;
+        this.extraEdit = extraEdit;
+        this.anchorTop = anchorTop;
         this.suggestions = suggestions;
         this.sidePx = sidePx;
         this.gapPx = gapPx;
@@ -135,7 +142,7 @@ final class GlassSearchHost extends FrameLayout {
         }
         releaseShadow();
         if (!finished) {
-            GlassBarStyler.setSearchProgress(0f);
+            GlassBarStyler.setSearchProgress(0f, anchorTop);
         }
     }
 
@@ -159,13 +166,13 @@ final class GlassSearchHost extends FrameLayout {
         }
         Activity activity = ActivityUtils.findActivity(getContext());
         if (activity == null || activity.isFinishing() || activity.isChangingConfigurations()) {
-            GlassBarStyler.setSearchProgress(0f);
+            GlassBarStyler.setSearchProgress(0f, anchorTop);
             return;
         }
         final ViewGroup parent = getParent() instanceof ViewGroup ? (ViewGroup) getParent() : null;
         final ViewGroup overlay = findOverlayParent();
         if (parent == null || overlay == null || card.getWidth() <= 0 || card.getHeight() <= 0) {
-            GlassBarStyler.setSearchProgress(0f);
+            GlassBarStyler.setSearchProgress(0f, anchorTop);
             return;
         }
         int[] hostPos = new int[2];
@@ -177,6 +184,9 @@ final class GlassSearchHost extends FrameLayout {
         exiting = true;
         if (editField != null) {
             editField.clearFocus();
+        }
+        if (extraEdit != null) {
+            extraEdit.clearFocus();
         }
         if (card.isFocused()) {
             card.clearFocus();
@@ -194,7 +204,7 @@ final class GlassSearchHost extends FrameLayout {
         } catch (Throwable t) {
             LogUtils.log("[BetterVia][Glass] 搜索收回接管失败: " + t);
             exiting = false;
-            GlassBarStyler.setSearchProgress(0f);
+            GlassBarStyler.setSearchProgress(0f, anchorTop);
             return;
         }
         LogUtils.log(
@@ -357,38 +367,103 @@ final class GlassSearchHost extends FrameLayout {
         if (card.getWidth() <= 0 || card.getHeight() <= 0) {
             return;
         }
-        syncSuggestions();
         getLocationInWindow(hostXY);
         int hostBottom = hostXY[1] + hostHeight;
         int windowBottom = getRootView().getHeight() - Math.max(imeBottom, navBottom);
         int cut = Math.max(0, hostBottom - windowBottom);
         visibleBottom = hostHeight - cut;
         boolean keyboard = imeBottom > 0;
-        if (editField instanceof EditText && editField.hasFocus()) {
-            EditText edit = (EditText) editField;
-            lastSelStart = edit.getSelectionStart();
-            lastSelEnd = edit.getSelectionEnd();
-        }
-        if (keyboard && editField != null && editField.isShown() && !editField.hasFocus()) {
-            restoreFocus();
-        }
         int gap = keyboard ? GlassMetrics.dp(getContext(), KEYBOARD_GAP_DP) : gapPx;
-        int bottom = hostHeight - cut - gap;
-        if (!keyboard) {
-            View bar = GlassUI.bottomBar();
-            if (bar != null && bar.isAttachedToWindow() && bar.isShown() && bar.getHeight() > 0) {
-                bar.getLocationOnScreen(barXY);
-                getLocationOnScreen(hostXY);
-                int barTop = barXY[1] - hostXY[1];
-                if (barTop > 0) {
-                    bottom = Math.min(bottom, barTop - GlassMetrics.dp(getContext(), BAR_GAP_DP));
+        int topLimit = topPx + safeTop;
+        int bottom;
+        if (anchorTop) {
+            bottom = hostHeight - cut - gap;
+            if (!keyboard) {
+                View bar = GlassUI.topBar();
+                if (bar != null
+                        && bar.isAttachedToWindow()
+                        && bar.isShown()
+                        && bar.getHeight() > 0
+                        && bar.getAlpha() > 0.05f
+                        && Math.abs(bar.getTranslationY()) < bar.getHeight() * 0.5f) {
+                    bar.getLocationOnScreen(barXY);
+                    getLocationOnScreen(hostXY);
+                    int barBottom = barXY[1] - hostXY[1] + bar.getHeight();
+                    if (barBottom > 0) {
+                        topLimit =
+                                Math.max(
+                                        topLimit,
+                                        barBottom + GlassMetrics.dp(getContext(), BAR_GAP_DP));
+                    }
+                }
+            }
+        } else {
+            bottom = hostHeight - cut - gap;
+            if (!keyboard) {
+                View bar = GlassUI.bottomBar();
+                if (bar != null
+                        && bar.isAttachedToWindow()
+                        && bar.isShown()
+                        && bar.getHeight() > 0) {
+                    bar.getLocationOnScreen(barXY);
+                    getLocationOnScreen(hostXY);
+                    int barTop = barXY[1] - hostXY[1];
+                    if (barTop > 0) {
+                        bottom =
+                                Math.min(
+                                        bottom, barTop - GlassMetrics.dp(getContext(), BAR_GAP_DP));
+                    }
                 }
             }
         }
-        int topLimit = topPx + safeTop;
         int available = bottom - topLimit;
         if (available <= 0) {
             return;
+        }
+        boolean expanded = extraEdit != null && extraEdit.getVisibility() == VISIBLE;
+        if (expanded) {
+            expandedForced = true;
+            if (raw != null && raw.height != available) {
+                raw.height = available;
+                card.setLayoutParams(raw);
+            }
+            if (card.getChildCount() == 1) {
+                View content = card.getChildAt(0);
+                ViewGroup.LayoutParams clp = content.getLayoutParams();
+                if (clp != null && clp.height != LayoutParams.MATCH_PARENT) {
+                    clp.height = LayoutParams.MATCH_PARENT;
+                    content.setLayoutParams(clp);
+                }
+                if (content instanceof ViewGroup) {
+                    scrollChild = GlassCardHost.weightRecycler((ViewGroup) content, 4);
+                }
+            }
+            float ey = anchorTop ? topLimit : bottom - available;
+            place(card, sidePx + safeLeft, ey);
+            syncShadow();
+            if (card.getVisibility() != VISIBLE) {
+                card.setVisibility(VISIBLE);
+            }
+            if (!appeared) {
+                appeared = true;
+                playEnter();
+            }
+            return;
+        }
+        if (expandedForced) {
+            expandedForced = false;
+            relaxHeight();
+            return;
+        }
+        syncSuggestions();
+        View active = activeEdit();
+        if (active instanceof EditText && active.hasFocus()) {
+            EditText edit = (EditText) active;
+            lastSelStart = edit.getSelectionStart();
+            lastSelEnd = edit.getSelectionEnd();
+        }
+        if (keyboard && active != null && active.isShown() && !active.hasFocus()) {
+            restoreFocus();
         }
         if (heightClamped && scrollChild != null && contentShrunk()) {
             relaxHeight();
@@ -409,7 +484,7 @@ final class GlassSearchHost extends FrameLayout {
             }
             return;
         }
-        float y = bottom - (heightClamped ? available : card.getHeight());
+        float y = anchorTop ? topLimit : bottom - (heightClamped ? available : card.getHeight());
         if (y < topLimit) {
             y = topLimit;
         }
@@ -464,11 +539,22 @@ final class GlassSearchHost extends FrameLayout {
         }
     }
 
+    private View activeEdit() {
+        if (extraEdit != null && extraEdit.getVisibility() == VISIBLE) {
+            return extraEdit;
+        }
+        return editField;
+    }
+
     private void restoreFocus() {
-        editField.requestFocus();
-        if (editField instanceof EditText && lastSelStart >= 0 && lastSelEnd >= lastSelStart) {
+        View target = activeEdit();
+        if (target == null) {
+            return;
+        }
+        target.requestFocus();
+        if (target instanceof EditText && lastSelStart >= 0 && lastSelEnd >= lastSelStart) {
             try {
-                ((EditText) editField).setSelection(lastSelStart, lastSelEnd);
+                ((EditText) target).setSelection(lastSelStart, lastSelEnd);
             } catch (Throwable ignored) {
             }
         }
@@ -512,7 +598,7 @@ final class GlassSearchHost extends FrameLayout {
             return;
         }
         suggestions.setPivotX(width / 2f);
-        suggestions.setPivotY(height);
+        suggestions.setPivotY(anchorTop ? 0f : height);
         float scale = first ? 0.75f : 0.9f;
         suggestions.setAlpha(first ? 0f : 0.35f);
         suggestions.setScaleX(scale);
@@ -602,7 +688,7 @@ final class GlassSearchHost extends FrameLayout {
                         : GlassPrefs.searchAnimOut(getContext());
         if (duration <= 0) {
             applyReveal(enter ? 1f : 0f);
-            GlassBarStyler.setSearchProgress(enter ? 1f : 0f);
+            GlassBarStyler.setSearchProgress(enter ? 1f : 0f, anchorTop);
             if (end != null) {
                 end.run();
             }
@@ -631,7 +717,7 @@ final class GlassSearchHost extends FrameLayout {
                             barReveal = fromBar * (1f - decel.getInterpolation(t));
                         }
                         applyReveal(cardReveal);
-                        GlassBarStyler.setSearchProgress(barReveal);
+                        GlassBarStyler.setSearchProgress(barReveal, anchorTop);
                     }
                 });
         anim.addListener(
@@ -649,7 +735,7 @@ final class GlassSearchHost extends FrameLayout {
                             return;
                         }
                         applyReveal(enter ? 1f : 0f);
-                        GlassBarStyler.setSearchProgress(enter ? 1f : 0f);
+                        GlassBarStyler.setSearchProgress(enter ? 1f : 0f, anchorTop);
                         if (end != null) {
                             end.run();
                         }
@@ -657,7 +743,7 @@ final class GlassSearchHost extends FrameLayout {
                 });
         revealAnim = anim;
         applyReveal(fromReveal);
-        GlassBarStyler.setSearchProgress(fromBar);
+        GlassBarStyler.setSearchProgress(fromBar, anchorTop);
         anim.start();
     }
 
@@ -703,7 +789,7 @@ final class GlassSearchHost extends FrameLayout {
         }
         int pivotY = rowPivotY();
         float full = 0f;
-        View bar = GlassUI.bottomBar();
+        View bar = anchorTop ? GlassUI.topBar() : GlassUI.bottomBar();
         if (bar != null
                 && bar.getHeight() > 0
                 && bar.isShown()
@@ -715,12 +801,20 @@ final class GlassSearchHost extends FrameLayout {
             card.getLocationOnScreen(cardXY);
             float barCenter = barXY[1] + bar.getHeight() / 2f;
             float pivotScreen = cardXY[1] - card.getTranslationY() + pivotY;
-            if (barCenter > pivotScreen) {
+            if (anchorTop) {
+                if (pivotScreen > barCenter) {
+                    full = pivotScreen - barCenter;
+                }
+            } else if (barCenter > pivotScreen) {
                 full = barCenter - pivotScreen;
             }
         }
         if (full <= 0f) {
-            full = visibleBottom - (card.getTop() + pivotY);
+            if (anchorTop) {
+                full = (card.getTop() + pivotY) - (topPx + safeTop);
+            } else {
+                full = visibleBottom - (card.getTop() + pivotY);
+            }
             if (full < 0f) {
                 full = 0f;
             }
@@ -742,7 +836,7 @@ final class GlassSearchHost extends FrameLayout {
         card.setScaleX(scale);
         card.setScaleY(scale);
         card.setAlpha(progress);
-        card.setTranslationY(riseOffset * (1f - progress));
+        card.setTranslationY((anchorTop ? -riseOffset : riseOffset) * (1f - progress));
         setScrim(progress);
         invalidate();
     }
