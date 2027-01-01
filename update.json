@@ -1,9 +1,9 @@
 {
-  "versionName": "2.5.0",
+  "versionName": "2.6.0",
   "updateLog": {
-    "en": "1. Added native support for Via version 7.6.1\n2. Significantly refactored the underlying code\n3. Optimized modern floating effects\n4. Added module entry icons\n5. Fixed several issues\n6. Enhanced the user experience",
-    "zh-CN": "1. 添加 Via 7.6.1 版本本地支持\n2. 大幅重构底层代码\n3. 优化现代悬浮效果\n4. 添加了模块入口图标\n5. 修复了数个问题\n6. 增强用户使用体验",
-    "zh-TW": "1. 新增 Via 7.6.1 版本原生支援\n2. 大幅重構底層程式碼\n3. 最佳化現代懸浮效果\n4. 新增模組入口圖示\n5. 修復數個問題\n6. 增強使用者體驗"
+    "en": "1. Added native support for Via version 7.7.0\n2. Optimized the modern hover effect\n3. Enabled support for the modern hover effect in CustomTabs\n4. Adapted to the new Via icon\n5. Adapted the online preview feature to the new UI\n6. Fixed several bugs\n7. Wishing everyone a Happy New Year!",
+    "zh-CN": "1、添加 Via 7.7.0 版本本地支持\n2、优化现代悬浮效果\n3、使 CustomTabs 支持现代悬浮\n4、适配 Via 新版图标\n5、在线预览功能适配新版 UI\n6、修复数个 Bug\n7、恭祝各位元旦快乐！",
+    "zh-TW": "1、新增 Via 7.7.0 版本原生支援\n2、優化現代懸浮效果\n3、讓 CustomTabs 支援現代懸浮效果\n4、適配 Via 新版圖示\n5、線上預覽功能適配新版 UI\n6、修復數個 Bug\n7、恭祝各位元旦快樂！"
   },
-  "apkUrl": "https://cdn.jsdelivr.net/gh/JiGuroLGC/CDN@2.0.4/Releases/BetterVia_2.5.0.apk"
+  "apkUrl": "https://cdn.jsdelivr.net/gh/JiGuroLGC/CDN@2.0.5/Releases/BetterVia_2.6.0.apk"
 }
